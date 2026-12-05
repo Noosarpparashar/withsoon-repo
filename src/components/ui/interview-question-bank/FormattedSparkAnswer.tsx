@@ -19,7 +19,7 @@ export default function FormattedSparkAnswer({ content }: { content: string }) {
         <div className="space-y-4">{renderBody(sections[0].body)}</div>
         {sections.slice(1).map(section => <section key={section.title} className={section.title.includes("Interview-ready") ? "space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-5 sm:p-6" : "space-y-4 border-t border-neutral-200 pt-6"}>
           <h3 className="text-base font-bold tracking-tight text-neutral-900">{inline(section.title)}</h3>
-          {renderBody(section.body)}
+          {renderBody(section.body, section.title)}
         </section>)}
       </div>
     </article>

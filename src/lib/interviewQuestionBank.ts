@@ -6,6 +6,8 @@ import { join } from "node:path";
 export type InterviewQuestion = {
   question: string;
   depth: 0 | 1;
+  heading?: string;
+  context?: string[];
 };
 
 export type InterviewQuestionCategory = {
@@ -54,7 +56,7 @@ const TOPIC_GROUPS = [
   {
     slug: "gcp",
     title: "GCP",
-    sourceSlugs: [],
+    sourceSlugs: ["gcp-and-cloud-data-pipelines"],
   },
   {
     slug: "azure",
@@ -113,6 +115,9 @@ function slugify(value: string) {
 function parseQuestionBank(markdown: string): InterviewQuestionCategory[] {
   const categories: InterviewQuestionCategory[] = [];
   let activeCategory: InterviewQuestionCategory | undefined;
+  let heading: string | undefined;
+  let followUpHeading: string | undefined;
+  let mainQuestion: InterviewQuestion | undefined;
 
   for (const line of markdown.split(/\r?\n/)) {
     if (line.startsWith("# ")) {
@@ -125,16 +130,40 @@ function parseQuestionBank(markdown: string): InterviewQuestionCategory[] {
         questions: [],
       };
       categories.push(activeCategory);
+      heading = undefined;
+      followUpHeading = undefined;
+      mainQuestion = undefined;
       continue;
     }
 
-    const match = line.match(/^(\s*)-\s+(.+\?)\s*$/);
-    if (!match || !activeCategory) continue;
+    if (!activeCategory) continue;
+    if (line.startsWith("## ")) {
+      heading = line.slice(3).trim();
+      continue;
+    }
+    if (line.startsWith("### ")) {
+      followUpHeading = line.slice(4).trim();
+      continue;
+    }
+    if (line.startsWith("> ") && mainQuestion) {
+      (mainQuestion.context ??= []).push(line.slice(2).trim());
+      continue;
+    }
 
-    activeCategory.questions.push({
+    const match = line.match(/^(\s*)-\s+(.+[?.])\s*$/);
+    if (!match) continue;
+
+    const item: InterviewQuestion = {
       question: match[2].replaceAll("`", ""),
       depth: match[1].length > 0 ? 1 : 0,
-    });
+    };
+    const itemHeading = item.depth === 0 ? heading : followUpHeading;
+    if (itemHeading) item.heading = itemHeading;
+    if (item.depth === 0) {
+      mainQuestion = item;
+      followUpHeading = undefined;
+    }
+    activeCategory.questions.push(item);
   }
 
   return categories;
