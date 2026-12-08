@@ -1,0 +1,81 @@
+KAFKA QUESTIONS 17-50
+Numbering matches the main questions in the website's Kafka section.
+Follow-up questions are listed beneath their parent question.
+
+17. What is the difference between Kafka and traditional messaging systems?
+
+18. How many consumers can read from one Kafka partition within a consumer group?
+
+19. How many consumers can consume data produced by one producer?
+
+20. How many producers can write to one Kafka topic?
+
+21. Can one producer send data that is read by multiple consumers?
+
+22. How many consumers can read from one topic?
+
+23. How many consumers can be in one consumer group?
+
+24. What happens when a consumer group has fewer consumers than partitions?
+
+25. What happens when a consumer group has more consumers than partitions?
+
+26. Can one consumer read from multiple topics?
+
+27. Can multiple consumer groups read the same topic independently?
+
+28. How many consumer groups can a topic have?
+
+29. How does Kafka guarantee message ordering?
+   29.1 How do you ensure related messages go to the same partition?
+   29.2 What happens if global ordering is required?
+
+30. What is an idempotent Kafka producer?
+   30.1 How does it contribute to exactly-once semantics?
+
+31. How do you handle schema evolution in Kafka?
+   31.1 How do producers add fields safely?
+   31.2 How do producers remove fields safely?
+   31.3 How do you change a field's data type safely?
+   31.4 How do you prevent older consumers from breaking?
+   31.5 How do Schema Registry compatibility modes affect schema changes?
+
+32. How do you avoid data loss in Kafka?
+
+33. How do you reprocess Kafka data safely?
+
+34. How do you handle backpressure in Kafka consumers?
+
+35. How do you secure Kafka?
+
+36. How do you design a multi-tenant Kafka platform?
+
+37. When would you choose Kafka instead of Pulsar?
+
+38. What are the differences among Kafka Streams, Spark Streaming, and Flink?
+
+39. How would you design Kafka to handle one million events per second?
+   39.1 How would you size partitions, brokers, replication, producers, consumers, storage, and network capacity?
+
+40. How do you decide the number of Kafka partitions?
+   40.1 How do throughput, consumer parallelism, ordering, future growth, and key distribution affect the decision?
+
+41. How would you design a Kafka-based pipeline that handles approximately 1 GB per second?
+
+42. A producer reports success, but the consumer sees no data. Why?
+
+43. Consumers are running, but consumer lag keeps increasing. Why?
+
+44. One Kafka partition has a large lag while the others are healthy. Why?
+
+45. Kafka messages are duplicated. Why?
+
+46. Why might an exactly-once pipeline still produce duplicates?
+
+47. Why might a Spark job reprocess old Kafka data after a restart?
+
+48. Why might Kafka disk usage keep growing?
+
+49. Why can a broker restart cause temporary unavailability?
+
+50. How do you monitor Kafka throughput, latency, lag, replication, storage, and failures?

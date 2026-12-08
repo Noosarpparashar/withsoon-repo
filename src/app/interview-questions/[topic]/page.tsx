@@ -4,6 +4,7 @@ import InterviewTopicQuestions from "@/components/ui/interview-question-bank/Int
 import { BIG_DATA_INTERVIEW_ANSWERS, type InterviewAnswer } from "@/lib/interviewAnswers";
 import { INTERVIEW_QUESTION_CATEGORIES } from "@/lib/interviewQuestionBank";
 import { getSparkInterviewAnswers } from "@/lib/sparkInterviewAnswers";
+import { getKafkaInterviewAnswers } from "@/lib/kafkaInterviewAnswers";
 
 const BASE_URL = "https://withsoon.com/interview-questions";
 
@@ -50,7 +51,9 @@ export default async function InterviewTopicPage({
     ? BIG_DATA_INTERVIEW_ANSWERS
     : category.slug === "spark"
       ? getSparkInterviewAnswers()
-      : undefined;
+      : category.slug === "kafka"
+        ? getKafkaInterviewAnswers()
+        : undefined;
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-[#f4f4f4] text-[#171717]">

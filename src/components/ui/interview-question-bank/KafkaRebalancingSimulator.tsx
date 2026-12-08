@@ -1,0 +1,26 @@
+"use client";
+
+import {useId,useState} from "react";
+
+const initialMembers=()=>Array.from({length:4},(_,index)=>({id:index+1,active:true}));
+
+export default function KafkaRebalancingSimulator() {
+  const id=useId();
+  const [partitions,setPartitions]=useState(8);
+  const [members,setMembers]=useState(initialMembers);
+  const available=members.filter(member=>member.active);
+  const assigned=available.length ? partitions : 0;
+  return <figure aria-label="Consumer group membership and rebalancing simulator" className="rounded-2xl border border-neutral-700 bg-[#0b0d10] p-4 text-neutral-200 sm:p-5">
+    <p className="text-sm font-semibold text-white">Fail, recover, or add a member to redraw a settled assignment</p><label htmlFor={id} className="mt-4 block text-sm font-semibold text-sky-200">Number of partitions</label><input id={id} type="number" min={1} max={24} step={1} value={partitions} onChange={event=>{const next=event.target.valueAsNumber;if(Number.isFinite(next))setPartitions(Math.max(1,Math.min(24,Math.trunc(next))));}} className="mt-2 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"/>
+    <p className="mt-3 text-xs leading-5 text-neutral-400">Select a consumer to simulate failure or recovery. Available members can be idle when partitions are fewer than members.</p>
+    <div aria-live="polite" className="mt-4 grid gap-3 sm:grid-cols-2">{members.map(member=>{
+      const position=available.findIndex(active=>active.id===member.id);
+      const owned=member.active ? Array.from({length:partitions},(_,partition)=>partition).filter(partition=>partition%available.length===position) : [];
+      return <button key={member.id} type="button" aria-label={`${member.active ? "Fail" : "Recover"} Consumer ${member.id}`} aria-pressed={member.active} data-rebalance-member={member.id} data-rebalance-active={member.active} onClick={()=>setMembers(previous=>previous.map(item=>item.id===member.id ? {...item,active:!item.active} : item))} className={`min-w-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${member.active ? "border-sky-800 bg-sky-950/20 hover:bg-sky-950/40" : "border-red-900 bg-red-950/20 hover:bg-red-950/40"}`}><p className="text-sm font-semibold text-white">Consumer {member.id}</p><p className="mt-1 text-xs text-neutral-400">{member.active ? "Available · select to fail" : "Simulated failed · select to recover"}</p><div className="mt-3 flex flex-wrap gap-2">{owned.length ? owned.map(partition=><span key={partition} data-rebalanced-partition={partition} data-rebalance-owner={member.id} className="rounded border border-emerald-800 bg-emerald-950/25 px-2 py-1 text-xs text-emerald-200">P{partition}</span>) : <span className="text-xs text-neutral-400">No current assignment</span>}</div></button>;
+    })}</div>
+    <div className="mt-4 flex flex-wrap gap-3"><button type="button" disabled={members.length>=12} onClick={()=>setMembers(previous=>previous.length<12 ? [...previous,{id:previous.length+1,active:true}] : previous)} className="rounded-lg border border-neutral-600 px-3 py-2 text-sm hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">Add consumer</button><button type="button" onClick={()=>{setPartitions(8);setMembers(initialMembers());}} className="rounded-lg border border-neutral-600 px-3 py-2 text-sm hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">Reset rebalancing example</button></div>
+    <dl aria-live="polite" className="mt-4 grid gap-3 sm:grid-cols-3">{[{label:"Available consumers",value:available.length},{label:"Assigned partitions",value:assigned},{label:"Unassigned partitions",value:partitions-assigned}].map(metric=><div key={metric.label} className="rounded-xl border border-emerald-800 bg-emerald-950/25 p-3 text-center"><dt className="text-xs leading-5 text-neutral-300">{metric.label}</dt><dd className="mt-2 text-xl font-semibold text-emerald-200"><output aria-label={metric.label}>{metric.value}</output></dd></div>)}</dl>
+    {!available.length && <p role="status" className="mt-3 rounded-xl border border-amber-800 bg-amber-950/25 p-3 text-sm leading-6 text-amber-200">No member is available. Recover or add a consumer to assign the partitions; topic data remains subject to Kafka retention.</p>}
+    <figcaption className="mt-3 text-xs leading-5 text-neutral-400">One-topic, standard-group round-robin model: each change recomputes all assignments among available members, so healthy members can also change ownership. It does not implement sticky/cooperative reconciliation, timeout detection, real failback, or a live Kafka group. Each partition has one displayed owner or is unassigned when no members remain. Bounds of 24 partitions and 12 members are display limits, not Kafka limits. See <a href="https://kafka.apache.org/41/operations/consumer-rebalance-protocol/" target="_blank" rel="noreferrer" className="text-sky-300 underline">group coordination protocols</a>.</figcaption>
+  </figure>;
+}

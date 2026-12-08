@@ -1,0 +1,49 @@
+"use client";
+
+import { useId, useState } from "react";
+
+const frame = "rounded-2xl border border-neutral-700 bg-[#0b0d10] p-4 text-neutral-200 sm:p-5";
+const control = "mt-2 w-full min-w-0 rounded-lg border border-neutral-600 bg-neutral-900 px-3 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300";
+const button = "rounded-lg border border-neutral-600 px-3 py-2 text-sm hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300";
+const caption = "mt-3 text-xs leading-5 text-neutral-400";
+const format = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 6 });
+
+export function KafkaPartitionLagRecoveryCalculator() {
+  const id = useId();
+  const [values, setValues] = useState({ backlog: 85000, incoming: 8000, processed: 10000 });
+  const drain = values.processed - values.incoming;
+  const time = values.backlog === 0 ? "0 seconds" : drain > 0 ? `${format(values.backlog / drain)} seconds` : "Not clearing";
+  const after = (seconds: number) => Math.max(0, values.backlog - drain * seconds);
+  const status = values.backlog === 0 ? drain < 0 ? "No backlog now, but it will grow at these rates." : "No backlog remains in this constant-rate model." : drain > 0 ? `Backlog drains by ${format(drain)} records/s while new records keep arriving.` : drain === 0 ? "Processing matches arrivals: the existing backlog does not shrink." : `Backlog grows by ${format(-drain)} records/s; there is no finite catch-up time at these rates.`;
+  return <figure aria-label="Kafka partition backlog recovery calculator" className={frame}>
+    <p className="text-sm font-semibold text-white">Recovery needs throughput above the incoming rate</p><p className="mt-2 text-xs leading-5 text-neutral-400">Post-fix scenario · actual remaining records and successful completions</p>
+    <div className="mt-4 grid gap-3 sm:grid-cols-2">{([{ key: "backlog", label: "Current backlog (records)", max: 100000000 }, { key: "incoming", label: "Incoming records per second", max: 1000000 }, { key: "processed", label: "Successfully processed records per second", max: 1000000 }] as const).map(field => <div key={field.key} className="min-w-0 rounded-xl border border-sky-800 bg-sky-950/20 p-3"><label htmlFor={`${id}-${field.key}`} className="block text-sm font-semibold leading-6 text-sky-200">{field.label}</label><input id={`${id}-${field.key}`} type="number" min={0} max={field.max} step={1} value={values[field.key]} onChange={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value)) setValues(current => ({ ...current, [field.key]: Math.max(0, Math.min(field.max, Math.trunc(value))) })); }} className={control} /></div>)}</div>
+    <dl aria-live="polite" className="mt-4 grid gap-3 sm:grid-cols-2">{[["Net backlog drain", `${format(drain)} records/s`], ["Estimated recovery time", time], ["Modeled backlog after 60 seconds", `${format(after(60))} records`]].map(([label, value]) => <div key={label} className="min-w-0 rounded-xl border border-emerald-800 bg-emerald-950/20 p-3"><dt className="text-xs leading-5 text-neutral-300">{label}</dt><dd className="mt-2 break-words text-xl font-semibold text-emerald-200"><output aria-label={label}>{value}</output></dd></div>)}</dl>
+    <p role="status" data-partition-lag-draining={drain > 0} className="mt-4 rounded-xl border border-amber-800 bg-amber-950/20 p-3 text-xs leading-5 text-amber-200">{status}</p>
+    <ol aria-live="polite" className="mt-4 grid grid-cols-2 gap-3">{[0, 10, 30, 60].map(seconds => <li key={seconds} data-partition-lag-seconds={seconds} className="min-w-0 rounded-xl border border-sky-800 bg-sky-950/20 p-3"><p className="text-xs text-sky-200">{seconds === 0 ? "Now" : `After ${seconds} seconds`}</p><p className="mt-2 break-words text-sm font-semibold text-white">{format(after(seconds))} records</p></li>)}</ol>
+    <button type="button" className={`mt-4 ${button}`} onClick={() => setValues({ backlog: 85000, incoming: 8000, processed: 10000 })}>Reset recovery example</button>
+    <figcaption className={caption}>Remaining = max(0, initial backlog − (processing − incoming) × seconds). A positive backlog has finite recovery only when processing exceeds input. Offsets with gaps cannot automatically be treated as record counts. Rates and progress tracking are assumed consistent; this does not read or configure Kafka. See <a href="https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html" target="_blank" rel="noreferrer" className="text-sky-300 underline">offset and completion semantics</a>.</figcaption>
+  </figure>;
+}
+
+const cases = [
+  { key: "keys", label: "Incoming load is concentrated on P2", title: "Investigate data skew and routing", evidence: "Compare input bytes, record counts, serialized-key frequencies, and explicit partition selections.", action: "Choose routing or tenant isolation that preserves the business boundary. Salting an indivisible ordered key needs additional sequencing.", limit: "Adding consumers or partitions alone does not split an existing hot key safely." },
+  { key: "worker", label: "The assigned worker is slow across its workload", title: "Investigate the consumer instance", evidence: "Correlate CPU, memory, GC, network, queues, pauses, and every assigned partition with processing latency.", action: "Remove the measured resource bottleneck and retest assignment and processing capacity.", limit: "A high lag value alone does not prove the worker needs more CPU." },
+  { key: "cost", label: "P2 records are more expensive to process", title: "Investigate processing and the sink", evidence: "Profile payload sizes, transformation cost, database calls, and sink latency per record or batch.", action: "Batch suitable operations, optimize repeated work, and use bounded parallelism only where ordering permits.", limit: "Client consumption rate is not a count of successful business effects." },
+  { key: "poison", label: "The same record or offset repeatedly fails", title: "Investigate retries and quarantine", evidence: "Correlate the failing topic-partition-offset, schema, exception, retry count, and pause state.", action: "Use bounded retries and durable quarantine, then advance only safely completed progress under the error policy.", limit: "Do not skip the record or commit past unfinished work simply to reduce lag." },
+  { key: "broker", label: "Fetches are slow or affected partitions share a broker", title: "Investigate broker and fetch-path health", evidence: "Inspect leader/read-path placement, fetch latency, disk, network, request queues, and replication health.", action: "Fix the path or test a controlled leadership/replica movement with recovery bandwidth accounted for.", limit: "Replica movement does not split a partition or fix expensive business logic." },
+  { key: "assignment", label: "One member owns several busy partitions", title: "Investigate assignment workload", evidence: "Compare the sum of input bytes and processing cost for all partitions owned by each member.", action: "Add useful members or evaluate an appropriate assignment/workload isolation strategy.", limit: "Equal partition counts do not mean equal work, and one standard-group partition still has one owner." },
+  { key: "commits", label: "Processing is current but committed progress is behind", title: "Investigate saved progress rather than assuming unprocessed data", evidence: "Compare current position, safe contiguous completion, destination acknowledgements, commit errors, and transaction state.", action: "Repair the progress/transaction protocol and verify replay safety.", limit: "Do not blindly commit the fetched position or reset offsets; completed work may already have business effects." },
+];
+
+export function KafkaPartitionLagDiagnosisExplorer() {
+  const id = useId();
+  const [selected, setSelected] = useState("keys");
+  const current = cases.find(item => item.key === selected) ?? cases[0];
+  return <figure aria-label="Kafka single partition lag diagnosis explorer" className={frame}>
+    <p className="text-sm font-semibold text-white">Choose an observation, then test a focused hypothesis</p><label htmlFor={id} className="mt-4 block text-sm font-semibold text-sky-200">Observed partition behavior</label><select id={id} value={selected} onChange={event => setSelected(event.target.value)} className={control}>{cases.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
+    <div aria-live="polite" data-partition-lag-diagnosis={current.key} className="mt-4 rounded-xl border border-sky-800 bg-sky-950/20 p-3"><p className="text-xs leading-5 text-neutral-300">{current.label}</p><p className="mt-3 text-sm font-semibold text-sky-200">{current.title}</p><dl className="mt-3 space-y-4"><div><dt className="text-xs font-semibold text-white">Check</dt><dd className="mt-1 text-sm leading-6 text-neutral-200">{current.evidence}</dd></div><div><dt className="text-xs font-semibold text-white">Targeted response</dt><dd className="mt-1 text-sm leading-6 text-neutral-200">{current.action}</dd></div></dl><p className="mt-4 rounded-lg border border-amber-800 bg-amber-950/20 p-3 text-xs leading-5 text-amber-200">{current.limit}</p></div>
+    <button type="button" className={`mt-4 ${button}`} onClick={() => setSelected("keys")}>Reset lag diagnosis</button>
+    <figcaption className={caption}>A guided checklist, not a live diagnostic result. Several causes can coexist. Verify improvement using successful processing, freshness, and safe progress; no broker, group, or offset is modified. See <a href="https://kafka.apache.org/44/operations/monitoring/" target="_blank" rel="noreferrer" className="text-sky-300 underline">Kafka client and broker metrics</a>.</figcaption>
+  </figure>;
+}

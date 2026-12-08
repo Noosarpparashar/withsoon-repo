@@ -32,6 +32,7 @@ import SparkBroadcastJoinDiagram from "./SparkBroadcastJoinDiagram";
 import SparkLargeBroadcast from "./SparkLargeBroadcast";
 import SparkSharedVariableFlow from "./SparkSharedVariableFlow";
 import SparkReferenceDiagram from "./SparkReferenceDiagrams";
+import KafkaReferenceDiagram from "./KafkaReferenceDiagrams";
 import SparkJoinExplorer, { SparkJoinSelection } from "./SparkJoinExplorer";
 import SparkJoinStrategyFlow from "./SparkJoinStrategyFlow";
 import SparkAdaptiveJoin from "./SparkAdaptiveJoin";
@@ -197,6 +198,9 @@ export function renderBody(text: string) {
       i++;
     } else if (line.trim() === "[spark-join-selection]") {
       blocks.push(<SparkJoinSelection key={key} />);
+      i++;
+    } else if (/^\[kafka-reference:[a-z-]+\]$/.test(line.trim())) {
+      blocks.push(<KafkaReferenceDiagram key={key} name={line.trim().slice("[kafka-reference:".length, -1)} />);
       i++;
     } else if (/^\[spark-reference:[a-z-]+\]$/.test(line.trim())) {
       blocks.push(<SparkReferenceDiagram key={key} name={line.trim().slice(17, -1)} />);

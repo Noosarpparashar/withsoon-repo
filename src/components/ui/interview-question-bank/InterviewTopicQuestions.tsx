@@ -243,6 +243,20 @@ function AnswerView({ question, answer }: { question: string; answer: InterviewA
   );
 }
 
+function PendingAnswer({ question }: { question: string }) {
+  return (
+    <article className="overflow-hidden bg-white">
+      <header className="bg-neutral-900 px-5 py-8 text-white sm:px-7">
+        <h2 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">{question}</h2>
+      </header>
+      <div className="px-5 py-8 sm:px-7">
+        <h3 className="text-base font-bold text-neutral-900">Answer not added yet</h3>
+        <p className="mt-3 text-sm leading-7 text-neutral-600">A detailed answer for this question is not available yet. You can continue browsing and selecting other questions.</p>
+      </div>
+    </article>
+  );
+}
+
 export default function InterviewTopicQuestions({
   title,
   questions,
@@ -254,7 +268,7 @@ export default function InterviewTopicQuestions({
 }) {
   const [query, setQuery] = useState("");
   const [selectedQuestion, setSelectedQuestion] = useState(() =>
-    questions.find((item) => answers?.[item.question])?.question ?? "",
+    questions.find((item) => answers?.[item.question])?.question ?? questions[0]?.question ?? "",
   );
   const [mobileAnswerOpen, setMobileAnswerOpen] = useState(false);
   const groupedQuestions = useMemo(() => groupQuestions(questions), [questions]);
@@ -273,7 +287,6 @@ export default function InterviewTopicQuestions({
   }, [groupedQuestions, query]);
 
   const selectedAnswer = answers?.[selectedQuestion];
-  const hasAnswers = Boolean(answers && Object.keys(answers).length > 0);
   const answerPanelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -281,7 +294,6 @@ export default function InterviewTopicQuestions({
   }, [selectedQuestion]);
 
   const activateAnswer = (question: string, openOnMobile = false) => {
-    if (!answers?.[question]) return;
     setSelectedQuestion(question);
     if (openOnMobile) setMobileAnswerOpen(true);
   };
@@ -326,10 +338,10 @@ export default function InterviewTopicQuestions({
               </button>
             ) : null}
           </label>
-          {hasAnswers ? (
+          {questions.length > 0 ? (
             <p className="mt-3 flex items-center gap-2 text-[10px] font-bold text-[#525252]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#525252]" aria-hidden="true" />
-              Hover or use keyboard focus to view an answer · Tap on mobile
+              Select any question to view its answer or availability · Tap on mobile
             </p>
           ) : null}
         </div>
@@ -359,40 +371,37 @@ export default function InterviewTopicQuestions({
                   >
                     <button
                       type="button"
-                      disabled={!mainHasAnswer}
                       onMouseEnter={() => activateAnswer(group.main)}
                       onFocus={() => activateAnswer(group.main)}
                       onClick={() => activateAnswer(group.main, true)}
-                      className={`flex w-full gap-3 px-4 py-4 text-left sm:px-5 ${mainHasAnswer ? "cursor-pointer hover:bg-[#f5f5f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#171717]" : "cursor-default"}`}
-                      aria-pressed={mainHasAnswer ? mainIsActive : undefined}
+                      className="flex w-full cursor-pointer gap-3 px-4 py-4 text-left hover:bg-[#f5f5f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#171717] sm:px-5"
+                      aria-pressed={mainIsActive}
                     >
                       <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#171717] font-mono text-[9px] font-black text-white" aria-hidden="true">
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       <span className="flex-1 pt-0.5 text-sm font-bold leading-6 text-[#262626]">{group.main}</span>
-                      {mainHasAnswer ? <span className="mt-1 hidden self-start whitespace-nowrap rounded-md bg-[#f1f1f1] px-2 py-1 text-[8px] font-black uppercase tracking-[.1em] text-[#404040] sm:inline">Answer</span> : null}
+                      <span className="mt-1 hidden self-start whitespace-nowrap rounded-md bg-[#f1f1f1] px-2 py-1 text-[8px] font-black uppercase tracking-[.1em] text-[#404040] sm:inline">{mainHasAnswer ? "Answer" : "Answer pending"}</span>
                     </button>
 
                     {group.followUps.length > 0 ? (
                       <ul className="border-t border-[#e5e5e5] bg-[#fafafa] px-3 py-3 sm:px-4" aria-label="Follow-up questions">
                         {group.followUps.map((followUp) => {
                           const followUpIsActive = selectedQuestion === followUp;
-                          const followUpHasAnswer = Boolean(answers?.[followUp]);
 
                           return (
                             <li key={followUp}>
                               <button
                                 type="button"
-                                disabled={!followUpHasAnswer}
                                 onMouseEnter={() => activateAnswer(followUp)}
                                 onFocus={() => activateAnswer(followUp)}
                                 onClick={() => activateAnswer(followUp, true)}
                                 className={`relative flex w-full gap-2.5 border-l-2 py-3 pl-4 pr-2 text-left text-[13px] leading-6 transition sm:text-sm before:absolute before:-left-[3px] before:top-[19px] before:h-1 before:w-1 before:rounded-full ${
                                   followUpIsActive
                                     ? "border-[#171717] bg-[#eeeeee] font-bold text-[#262626] before:bg-[#171717]"
-                                    : `border-[#a3a3a3] text-[#525252] before:bg-[#737373] ${followUpHasAnswer ? "hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#171717]" : "cursor-default"}`
+                                    : "border-[#a3a3a3] text-[#525252] before:bg-[#737373] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#171717]"
                                 }`}
-                                aria-pressed={followUpHasAnswer ? followUpIsActive : undefined}
+                                aria-pressed={followUpIsActive}
                               >
                                 <span className="mt-[2px] shrink-0 font-mono text-[9px] font-black uppercase tracking-[.1em] text-[#525252]">Follow-up</span>
                                 <span>{followUp}</span>
@@ -415,7 +424,7 @@ export default function InterviewTopicQuestions({
         </div>
       </div>
 
-      {selectedAnswer ? (
+      {selectedQuestion ? (
         <aside
           ref={answerPanelRef}
           id="interview-answer-panel"
@@ -424,13 +433,13 @@ export default function InterviewTopicQuestions({
           aria-label={`Answer to ${selectedQuestion}`}
           tabIndex={0}
         >
-          <AnswerView question={selectedQuestion} answer={selectedAnswer} />
+          {selectedAnswer ? <AnswerView question={selectedQuestion} answer={selectedAnswer} /> : <PendingAnswer question={selectedQuestion} />}
         </aside>
       ) : (
         <div className="hidden lg:block" aria-hidden="true" data-answer-column />
       )}
 
-      {mobileAnswerOpen && selectedAnswer ? (
+      {mobileAnswerOpen && selectedQuestion ? (
         <div className="fixed inset-0 z-[70] flex items-end bg-[#171717]/45 p-2 backdrop-blur-[2px] lg:hidden" role="dialog" aria-modal="true" aria-label={`Answer to ${selectedQuestion}`}>
           <div className="max-h-[88dvh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl" tabIndex={0}>
             <div className="sticky top-0 z-10 flex justify-end bg-[#171717] px-3 pt-3">
@@ -444,7 +453,7 @@ export default function InterviewTopicQuestions({
               </button>
             </div>
             <div className="-mt-12">
-              <AnswerView question={selectedQuestion} answer={selectedAnswer} />
+              {selectedAnswer ? <AnswerView question={selectedQuestion} answer={selectedAnswer} /> : <PendingAnswer question={selectedQuestion} />}
             </div>
           </div>
         </div>

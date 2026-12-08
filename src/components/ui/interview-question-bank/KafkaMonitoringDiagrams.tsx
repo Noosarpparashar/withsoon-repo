@@ -1,0 +1,35 @@
+import { KafkaMonitoringDiagnosisExplorer, KafkaMonitoringRecoveryCalculator, KafkaMonitoringStorageCalculator } from "./KafkaMonitoringTools";
+
+const frame = "rounded-2xl border border-neutral-700 bg-[#0b0d10] p-4 text-neutral-200 sm:p-5";
+const caption = "mt-3 text-xs leading-5 text-neutral-400";
+export const KAFKA_MONITORING_DIAGRAM_NAMES = ["monitoring-pipeline", "monitoring-lag-map", "monitoring-lag-recovery", "monitoring-replication", "monitoring-storage", "monitoring-diagnosis"];
+
+export default function KafkaMonitoringDiagram({ name }: { name: string }) {
+  if (name === "monitoring-lag-recovery") return <KafkaMonitoringRecoveryCalculator />;
+  if (name === "monitoring-storage") return <KafkaMonitoringStorageCalculator />;
+  if (name === "monitoring-diagnosis") return <KafkaMonitoringDiagnosisExplorer />;
+  if (name === "monitoring-pipeline") return <figure aria-label="Kafka monitoring from event creation through destination commit" className={frame}>
+    <p className="mb-4 text-sm font-semibold text-white">Observe every boundary, including the destination</p><ol className="grid gap-3 sm:grid-cols-2">{[
+      ["1. Producer", "Original event time, send outcomes, buffering, retries, and acknowledgements."],
+      ["2. Kafka and controllers", "Request latency, partition distribution, ISR, quorum, disk, and network."],
+      ["3. Consumer or Spark", "Fetched/current position, completed progress, state, errors, and checkpoint health."],
+      ["4. Destination", "Successful commits, replay protection, data freshness, and queryable results."],
+    ].map(([title,detail],index) => <li key={title} data-monitoring-boundary={index} className="min-w-0 rounded-xl border border-sky-800 bg-sky-950/20 p-3"><p className="text-sm font-semibold text-sky-200">{title}</p><p className="mt-3 text-sm leading-6">{detail}</p></li>)}</ol>
+    <div className="mt-4 rounded-xl border border-emerald-800 bg-emerald-950/20 p-3 text-sm leading-6"><p className="font-semibold text-emerald-200">Metrics + logs → dashboards + alerts</p><p className="mt-2">Collect JVM, Kafka API, host, and application signals. Correlate by cluster, workload, and time window. Alert on missing collection as well as bad values.</p></div>
+    <figcaption className={caption}>Conceptual architecture, not a deployed integration. Broker collection does not include every client JVM automatically. See <a href="https://prometheus.github.io/jmx_exporter/" target="_blank" rel="noreferrer" className="text-sky-300 underline">JMX Exporter</a>, <a href="https://github.com/danielqsj/kafka_exporter" target="_blank" rel="noreferrer" className="text-sky-300 underline">Kafka Exporter metrics</a>, and <a href="https://docs.aws.amazon.com/msk/latest/developerguide/monitoring.html" target="_blank" rel="noreferrer" className="text-sky-300 underline">MSK monitoring options</a>.</figcaption>
+  </figure>;
+  if (name === "monitoring-lag-map") return <figure aria-label="Illustrative committed offset distances: P0 200, P1 500, P2 50000, P3 300, P4 100; total 51100" className={frame}>
+    <p className="text-sm font-semibold text-white">Total lag and the worst partition answer different questions</p><p className="mt-2 text-xs leading-5 text-neutral-400">One group · five valid committed positions · illustrative offset distances</p><ol className="mt-4 space-y-3">{[200,500,50000,300,100].map((lag,index) => <li key={index} data-monitoring-lag-partition={index} className="rounded-xl border border-neutral-700 p-3"><div className="flex justify-between gap-2 text-sm"><span>Partition {index}</span><span className={index === 2 ? "font-semibold text-amber-200" : "font-semibold text-sky-200"}>{lag.toLocaleString("en-US")}</span></div><div className="mt-2 h-3 rounded bg-neutral-800" aria-hidden="true"><div className={`h-full rounded ${index === 2 ? "bg-amber-400" : "bg-sky-400"}`} style={{width:`${lag / 50000 * 100}%`}} /></div></li>)}</ol>
+    <dl className="mt-4 grid gap-3 sm:grid-cols-2">{[["Total offset distance","51,100"],["Maximum partition distance","50,000"],["Partition 2 share","97.85%"],["Unknown positions","None in this example"]].map(([label,value]) => <div key={label} className="min-w-0 rounded-xl border border-emerald-800 bg-emerald-950/20 p-3"><dt className="text-xs text-neutral-300">{label}</dt><dd className="mt-2 text-xl font-semibold text-emerald-200"><output aria-label={label}>{value}</output></dd></div>)}</dl>
+    <figcaption className={caption}>P2 dominates this snapshot. Offset distance is not necessarily an exact record count or a time delay. Client current-position lag, group committed-offset lag, and successfully committed business work are separate signals. See <a href="https://kafka.apache.org/44/operations/monitoring/" target="_blank" rel="noreferrer" className="text-sky-300 underline">consumer position and lag metrics</a>.</figcaption>
+  </figure>;
+  if (name === "monitoring-replication") return <figure aria-label="Replication factor three and minimum ISR two: full ISR, reduced but sufficient ISR, and below minimum ISR" className={frame}>
+    <p className="text-sm font-semibold text-white">Degraded replication does not always mean unavailable writes</p><p className="mt-2 text-xs leading-5 text-neutral-400">RF=3 · minimum ISR=2 · acks=all · usable leader and connectivity assumed</p><ol className="mt-4 grid gap-3 lg:grid-cols-3">{[
+      {count:3,title:"Full ISR",outcome:"ISR write gate satisfied",detail:"All three current ISR replicas acknowledge."},
+      {count:2,title:"Reduced ISR",outcome:"ISR write gate satisfied",detail:"Under-replicated, but the minimum is still met."},
+      {count:1,title:"Below minimum",outcome:"acks=all writes rejected",detail:"An existing leader may still serve committed data."},
+    ].map(state => <li key={state.count} data-monitoring-isr={state.count} className={`min-w-0 rounded-xl border p-3 ${state.count === 1 ? "border-amber-800 bg-amber-950/20" : "border-sky-800 bg-sky-950/20"}`}><p className="text-sm font-semibold text-white">{state.title}</p><p className="mt-3 text-2xl font-semibold text-sky-200">{state.count} / 3 in sync</p><p className="mt-3 text-sm font-semibold text-emerald-200">{state.outcome}</p><p className="mt-3 text-xs leading-5 text-neutral-300">{state.detail}</p></li>)}</ol>
+    <figcaption className={caption}>Illustrative write gate, not an overall health guarantee. An offline partition is a separate leadership condition; safe leader eligibility can include ELR where enabled. Check <a href="https://kafka.apache.org/44/configuration/topic-configs/#min.insync.replicas" target="_blank" rel="noreferrer" className="text-sky-300 underline">effective minimum ISR</a> and <a href="https://kafka.apache.org/44/operations/kraft/" target="_blank" rel="noreferrer" className="text-sky-300 underline">controller quorum health</a>. For percentiles, use <a href="https://prometheus.io/docs/practices/histograms/" target="_blank" rel="noreferrer" className="text-sky-300 underline">compatible latency distributions</a>, not averages of per-instance P99.</figcaption>
+  </figure>;
+  return null;
+}
