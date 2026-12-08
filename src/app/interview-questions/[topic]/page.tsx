@@ -72,7 +72,14 @@ export default async function InterviewTopicPage({
     <div className="min-h-[calc(100vh-56px)] bg-[#f4f4f4] text-[#171717]">
       <div className="w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-4">
         <div className="lg:grid lg:h-[calc(100dvh-var(--site-nav-height)-2rem)] lg:min-h-0 lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] lg:gap-8">
-          <InterviewTopicQuestions title={category.title} questions={category.questions} answers={answers} flatQuestionList={category.slug === "aws" || category.slug === "gcp"} />
+          <InterviewTopicQuestions
+            title={category.title}
+            questions={category.questions}
+            answers={answers}
+            flatQuestionList={category.slug === "aws" || category.slug === "gcp" || category.slug === "data-warehouse"}
+            showSectionHeadings={category.slug !== "aws" && category.slug !== "gcp"}
+            numberFollowUps={category.slug === "data-warehouse"}
+          />
         </div>
       </div>
     </div>

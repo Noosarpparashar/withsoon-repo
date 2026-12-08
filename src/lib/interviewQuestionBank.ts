@@ -76,7 +76,7 @@ const TOPIC_GROUPS = [
   {
     slug: "data-warehouse",
     title: "Data Warehouse",
-    sourceSlugs: [],
+    sourceSlugs: ["data-warehouse"],
   },
   {
     slug: "data-lake",

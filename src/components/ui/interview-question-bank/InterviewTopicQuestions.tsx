@@ -280,11 +280,15 @@ export default function InterviewTopicQuestions({
   questions,
   answers,
   flatQuestionList = false,
+  showSectionHeadings = !flatQuestionList,
+  numberFollowUps = false,
 }: {
   title: string;
   questions: InterviewQuestion[];
   answers?: Record<string, InterviewAnswer>;
   flatQuestionList?: boolean;
+  showSectionHeadings?: boolean;
+  numberFollowUps?: boolean;
 }) {
   const isDesktop = useSyncExternalStore(subscribeToDesktopViewport, getDesktopViewport, getServerDesktopViewport);
   const [query, setQuery] = useState("");
@@ -398,6 +402,7 @@ export default function InterviewTopicQuestions({
           ) : filteredGroups.length > 0 ? (
             <ol className="grid items-start gap-3" aria-label={`${title} questions`}>
               {filteredGroups.map((group, index) => {
+                const originalGroup = groupedQuestions.find(({ main }) => main === group.main);
                 const mainIsActive = selectedQuestion === group.main;
                 const mainHasAnswer = Boolean(answers?.[group.main]);
                 const questionNumber = flatQuestionList ? groupedQuestions.findIndex(({ main }) => main === group.main) + 1 : index + 1;
@@ -412,7 +417,7 @@ export default function InterviewTopicQuestions({
                       mainIsActive ? "border-[#171717] ring-2 ring-[#d4d4d4]" : "border-[#d4d4d4]"
                     }`}
                   >
-                    {!flatQuestionList && group.heading && group.heading !== filteredGroups[index - 1]?.heading ? (
+                    {showSectionHeadings && group.heading && group.heading !== filteredGroups[index - 1]?.heading ? (
                       <h2 className="border-b border-[#e5e5e5] bg-[#fafafa] px-4 py-3 text-xs font-bold text-[#404040] sm:px-5">{group.heading}</h2>
                     ) : null}
                     <button
@@ -443,12 +448,13 @@ export default function InterviewTopicQuestions({
                     ) : null}
                     {group.followUps.length > 0 ? (
                       <ul id={followUpsId} hidden={!followUpsExpanded} className="border-t border-[#e5e5e5] bg-[#fafafa] px-3 py-3 sm:px-4" aria-label="Follow-up questions">
-                        {group.followUps.map(({ question: followUp, heading }, followUpIndex) => {
+                        {followUpsExpanded ? group.followUps.map(({ question: followUp, heading }, followUpIndex) => {
                           const followUpIsActive = selectedQuestion === followUp;
+                          const followUpNumber = (originalGroup?.followUps.findIndex(({ question }) => question === followUp) ?? followUpIndex) + 1;
 
                           return (
                             <li key={`${followUp}-${followUpIndex}`}>
-                              {!flatQuestionList && heading && heading !== group.followUps[followUpIndex - 1]?.heading ? (
+                              {showSectionHeadings && heading && heading !== group.followUps[followUpIndex - 1]?.heading ? (
                                 <h3 className="pb-2 pl-4 pt-3 text-xs font-bold text-[#404040]">{heading}</h3>
                               ) : null}
                               <button
@@ -462,12 +468,12 @@ export default function InterviewTopicQuestions({
                                 }`}
                                 aria-pressed={followUpIsActive}
                               >
-                                <span className="mt-[2px] shrink-0 font-mono text-[9px] font-black uppercase tracking-[.1em] text-[#525252]">Follow-up</span>
+                                <span className="mt-[2px] shrink-0 font-mono text-[9px] font-black uppercase tracking-[.1em] text-[#525252]">{numberFollowUps ? `${questionNumber}.${followUpNumber}` : "Follow-up"}</span>
                                 <span>{followUp}</span>
                               </button>
                             </li>
                           );
-                        })}
+                        }) : null}
                       </ul>
                     ) : null}
                   </li>

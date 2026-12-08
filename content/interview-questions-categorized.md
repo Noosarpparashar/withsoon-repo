@@ -1028,3 +1028,1377 @@
   - Why use Redis in the inventory-reservation flow?
   - How do you prevent overselling during a flash sale?
   - How do you release reserved inventory after payment failure or timeout?
+
+# Data Warehouse
+
+## Part 1: Data Warehousing Concepts — Interview Questions / Section 1: Fundamentals and architecture
+
+- What is a data warehouse, and why do organizations need one?
+  - How is a data warehouse different from a transactional database?
+  - What are the differences between OLTP and OLAP?
+  - Why are OLTP databases unsuitable for large-scale analytical workloads?
+  - When would you not recommend a data warehouse?
+
+- What are the differences between a data warehouse, a data lake, and a data lakehouse?
+  - What are the advantages and limitations of each?
+  - Can a data lakehouse replace a traditional data warehouse?
+  - When would you use both a data lake and a data warehouse?
+  - How do Iceberg, Delta Lake, and Hudi fit into this architecture?
+
+- Can you explain the end-to-end architecture of a modern enterprise data warehouse?
+  - What are the different architectural layers?
+  - Why do we need a staging layer?
+  - What are raw, cleansed, curated, and serving layers?
+  - How does medallion architecture fit into data warehousing?
+  - What are EDWs, data marts, and operational data stores?
+
+- How does a modern distributed data warehouse work internally?
+  - What is massively parallel processing (MPP)?
+  - How is MPP different from SMP?
+  - What are shared-nothing and shared-disk architectures?
+  - What are the responsibilities of coordinator and worker nodes?
+  - How is a query distributed across compute resources?
+  - How are intermediate results combined?
+
+- Why do modern cloud data warehouses separate storage and compute?
+  - What problems does this architecture solve?
+  - How does it enable independent scaling?
+  - What are the implications for performance and cost?
+  - What are the trade-offs compared with tightly coupled storage and compute?
+  - How does serverless architecture extend this model?
+## Part 1: Data Warehousing Concepts — Interview Questions / Section 2: Dimensional modeling
+
+- What is dimensional modeling, and why is it widely used in data warehousing?
+  - How is it different from traditional relational modeling?
+  - What are the differences between OLTP normalization and warehouse denormalization?
+  - What are the advantages and disadvantages of denormalization?
+  - When would you prefer a normalized warehouse model?
+
+- Explain the Kimball, Inmon, and Data Vault approaches to data warehouse modeling.
+  - What is the difference between top-down and bottom-up approaches?
+  - What are hubs, links, and satellites in Data Vault?
+  - Which approach would you recommend for a large enterprise?
+  - Can these approaches coexist within the same architecture?
+
+- What are star, snowflake, and galaxy schemas?
+  - How do they differ in storage, maintainability, and query performance?
+  - Why does a star schema generally require fewer joins?
+  - When would you normalize a dimension?
+  - Which schema would you use for an enterprise with multiple business processes?
+
+- What are fact tables and dimension tables? How do you design them?
+  - What is the grain of a fact table?
+  - Why must the grain be defined before selecting measures and dimensions?
+  - Can a fact table exist without numerical measures?
+  - What happens when different grains are mixed in the same fact table?
+  - How do you handle many-to-many relationships?
+
+- What are the different types of fact tables and measures?
+  - What are transaction, periodic snapshot, and accumulating snapshot fact tables?
+  - What is a factless fact table?
+  - What are additive, semi-additive, and non-additive measures?
+  - Why can account balances not simply be summed across time?
+  - How would you model ratios and percentages?
+
+- What are the different types of dimensions used in dimensional modeling?
+  - What are conformed, junk, degenerate, and role-playing dimensions?
+  - What are mini-dimensions and outrigger dimensions?
+  - What is a bridge table?
+  - How would you share a customer dimension across multiple fact tables?
+  - What is a dimensional bus matrix?
+
+- What is the difference between a natural key, business key, and surrogate key?
+  - Why are surrogate keys used in data warehouses?
+  - How do surrogate keys help maintain historical records?
+  - How would you generate surrogate keys in a distributed environment?
+  - How do you handle missing or unknown dimension keys?
+
+- How would you model multiple business processes without introducing double-counting?
+  - How would you join orders, payments, shipments, and refunds?
+  - What happens when multiple fact tables have different grains?
+  - What is a fan-out or exploding join?
+  - When would you aggregate facts before joining?
+  - How would you validate the accuracy of the resulting business metrics?
+## Part 1: Data Warehousing Concepts — Interview Questions / Section 3: Slowly changing dimensions and historical data
+
+- What are slowly changing dimensions, and how do you choose an appropriate SCD type?
+  - Explain SCD Types 0 through 7.
+  - What are the practical differences between Types 1, 2, and 3?
+  - When would you use a hybrid SCD approach?
+  - Can different attributes within the same dimension follow different SCD strategies?
+
+- How would you implement an SCD Type 2 dimension in a production data warehouse?
+  - How do you detect changed records?
+  - How do you maintain effective start dates, end dates, and current-record flags?
+  - How would you implement SCD Type 2 using SQL MERGE or Spark?
+  - How do you handle multiple changes to a record on the same day?
+  - How do you prevent duplicate active records and overlapping date ranges?
+  - How do you handle deletes?
+
+- How would you handle late-arriving facts and dimensions?
+  - What happens when a fact arrives before its corresponding dimension?
+  - How would you handle an unknown dimension record?
+  - What happens when a historical dimension change arrives late?
+  - How do you associate a historical fact with the correct dimension version?
+  - How do you correct historical reports?
+
+- How would you design a warehouse that supports historical and point-in-time reporting?
+  - What is temporal data modeling?
+  - What is bitemporal data modeling?
+  - What is the difference between business-effective time and system-recorded time?
+  - How would you reproduce a financial report exactly as it appeared six months ago?
+  - How do you handle retroactive business corrections?
+## Part 1: Data Warehousing Concepts — Interview Questions / Section 4: ETL, ELT, CDC and orchestration
+
+- What are the differences between ETL and ELT, and when would you choose each?
+  - Why do modern cloud warehouses favor ELT?
+  - When should transformations happen outside the warehouse?
+  - When would you choose Spark over warehouse-native SQL?
+  - What are the cost, security, and performance trade-offs?
+
+- How would you design an incremental data loading framework?
+  - What are full loads, incremental loads, and CDC loads?
+  - How do you maintain a high watermark?
+  - How do you handle multiple records with identical timestamps?
+  - How do you process updates and deletes?
+  - How do you recover from a partially completed load?
+  - How do you ensure data is neither missed nor duplicated?
+
+- How would you implement CDC from a transactional database into a data warehouse?
+  - What is the difference between timestamp-based and log-based CDC?
+  - How would you use Debezium, Kafka, or AWS DMS?
+  - How do you transition from an initial snapshot to continuous CDC?
+  - How do you handle out-of-order and duplicate events?
+  - How do you propagate hard deletes?
+  - How do you handle schema evolution?
+
+- How do you ensure idempotency and exactly-once outcomes in warehouse pipelines?
+  - What is the difference between exactly-once delivery and exactly-once processing?
+  - How do you design retry-safe MERGE operations?
+  - How do you deduplicate events?
+  - What happens if a job successfully writes data but fails before updating its checkpoint?
+  - How do you coordinate source offsets and target commits?
+
+- How would you design a framework for historical backfills and data reprocessing?
+  - How do you backfill several years of data?
+  - How do you prevent historical loads from affecting production workloads?
+  - How do you avoid overwriting newer CDC updates?
+  - How do you validate backfilled data?
+  - How do you make the backfill restartable?
+
+- How do you manage schema evolution in a data warehouse?
+  - What is schema drift?
+  - How do you handle added, deleted, or renamed columns?
+  - What happens when a source column's data type changes?
+  - How do you maintain backward compatibility?
+  - What are data contracts?
+  - How do you prevent downstream dashboards from breaking?
+
+- How would you orchestrate an enterprise data warehouse using Airflow?
+  - How would you design dependencies across hundreds of pipelines?
+  - How do you manage retries, backfills, and partial failures?
+  - How do you implement data freshness SLAs?
+  - How do you prevent overlapping pipeline executions?
+  - How do you implement alerting and automated recovery?
+## Part 1: Data Warehousing Concepts — Interview Questions / Section 5: Storage internals and distributed query execution
+
+- Why do data warehouses use columnar storage instead of row-oriented storage?
+  - How are records stored in each architecture?
+  - Why does columnar storage improve analytical query performance?
+  - How does columnar storage improve compression?
+  - Explain dictionary encoding, run-length encoding, and delta encoding.
+  - What are the disadvantages of columnar storage?
+
+- What is the difference between partitioning, clustering, sorting, and data distribution?
+  - What problem does each technique solve?
+  - How do you select partitioning and clustering columns?
+  - How does high cardinality affect these decisions?
+  - What happens when data is unevenly distributed?
+  - What are the disadvantages of over-partitioning?
+
+- How do data warehouses minimize the amount of data scanned by a query?
+  - What are partition pruning and data skipping?
+  - What are predicate and projection pushdown?
+  - How do zone maps and min-max statistics work?
+  - Why might a query scan the entire table despite having a filter?
+  - How can functions and implicit type conversions affect pruning?
+
+- What happens internally when you execute a SQL query against a distributed data warehouse?
+  - How do parsing, semantic analysis, and optimization work?
+  - What is the difference between logical and physical execution plans?
+  - What is a cost-based optimizer?
+  - How are execution stages created and distributed?
+  - What is vectorized query execution?
+  - How are intermediate results shuffled and aggregated?
+
+- How do distributed data warehouses execute joins?
+  - Explain hash joins, sort-merge joins, and nested-loop joins.
+  - What is a broadcast join?
+  - What is a distributed shuffle join?
+  - How does the optimizer select a join strategy?
+  - How do table statistics and cardinality estimates influence that decision?
+  - How would you optimize a join between two billion-row tables?
+
+- What is data skew, and how does it affect a distributed data warehouse?
+  - How do storage skew and execution skew differ?
+  - How do you identify skew from an execution plan?
+  - Why can high-cardinality columns still cause skew?
+  - How do you handle hot keys and NULL-heavy columns?
+  - What techniques can mitigate skewed joins and aggregations?
+
+- How do distributed data warehouses perform aggregations?
+  - What are partial and final aggregations?
+  - Why do high-cardinality aggregations require more resources?
+  - How is COUNT DISTINCT executed across workers?
+  - What are approximate aggregation algorithms?
+  - What is HyperLogLog?
+  - When would you prefer approximate results over exact results?
+## Part 1: Data Warehousing Concepts — Interview Questions / Section 6: Query optimization and workload management
+
+- How would you approach optimizing a slow SQL query in a data warehouse?
+  - How do you analyze the execution plan?
+  - How do you identify expensive scans, joins, sorts, and aggregations?
+  - How do you detect unnecessary data redistribution?
+  - How do you reduce the amount of scanned data?
+  - How would you optimize window functions and large GROUP BY operations?
+  - How do you measure whether your optimization was successful?
+
+- What are the differences between views, materialized views, aggregate tables, and cached query results?
+  - When would you use each?
+  - How are materialized views refreshed?
+  - What is incremental refresh?
+  - What is automatic query rewriting?
+  - What are the freshness, storage, and maintenance trade-offs?
+
+- Why do modern cloud data warehouses often avoid traditional database indexes?
+  - How do zone maps and storage metadata replace some index use cases?
+  - What are the trade-offs between indexes and clustering?
+  - When is an index still beneficial?
+  - How would you optimize highly selective lookup queries?
+
+- How do you manage concurrent workloads in a data warehouse?
+  - What is workload isolation?
+  - How do query priorities and queues work?
+  - What causes query contention?
+  - How do you isolate ETL from BI and ad hoc workloads?
+  - When would you scale vertically versus horizontally?
+  - How do you prevent a single expensive query from affecting other users?
+## Part 1: Data Warehousing Concepts — Interview Questions / Section 7: Governance, data quality and reliability
+
+- How would you implement data quality and reconciliation in an enterprise warehouse?
+  - What data quality dimensions would you monitor?
+  - How do you validate uniqueness, completeness, and referential integrity?
+  - How would you reconcile financial balances between source and target?
+  - How do you detect anomalies in daily ingestion volumes?
+  - How do you handle rejected records and automated quality failures?
+
+- How would you implement enterprise data governance?
+  - What are metadata management, data catalogs, and data lineage?
+  - What is the difference between technical and business metadata?
+  - How do you track column-level lineage?
+  - What is a semantic layer?
+  - How do you maintain consistent KPI definitions across departments?
+
+- How would you secure sensitive data in a multi-tenant warehouse?
+  - Explain RBAC and ABAC.
+  - How do row-level and column-level security work?
+  - What is dynamic data masking?
+  - What are the differences between encryption, hashing, tokenization, and masking?
+  - How do you implement tenant isolation?
+  - How do you audit access to sensitive data?
+
+- How would you design backup, disaster recovery, and business continuity for a data warehouse?
+  - What are RPO and RTO?
+  - What is the difference between backup and replication?
+  - How would you design cross-region disaster recovery?
+  - How would you recover an accidentally dropped table?
+  - How do you test disaster recovery procedures?
+  - How do you enforce data residency and retention requirements?
+## Part 2: AWS Amazon Redshift / Section 8: Redshift architecture and internals
+
+- What is Amazon Redshift, and how is it different from a traditional relational database such as PostgreSQL?
+  - Why is Redshift suitable for analytical workloads?
+  - How does Redshift implement massively parallel processing?
+  - Why is Redshift not recommended for transactional workloads?
+  - What are its architectural advantages and limitations?
+
+- Can you explain the internal architecture of Amazon Redshift?
+  - What are the responsibilities of the leader node and compute nodes?
+  - What are node slices?
+  - How is data distributed across nodes and slices?
+  - How do compute nodes communicate with each other?
+  - What happens internally when a user submits a SQL query?
+  - How are partial results consolidated?
+
+- How does Redshift manage storage and compute resources?
+  - What are the differences between DC2, RA3, and RG node types?
+  - What is Redshift Managed Storage?
+  - How does RA3 separate storage and compute?
+  - How is frequently accessed data cached?
+  - What happens when the dataset exceeds local storage capacity?
+  - How would you select an appropriate node type?
+
+- What is the difference between Redshift provisioned and Redshift Serverless?
+  - What are namespaces and workgroups?
+  - What are Redshift Processing Units (RPUs)?
+  - How does Serverless scale compute resources?
+  - How do their pricing models differ?
+  - When would you choose provisioned Redshift over Serverless?
+  - How would you migrate from provisioned to Serverless?
+
+- How does Redshift scale to accommodate increasing data volumes and workloads?
+  - What are elastic resize and classic resize?
+  - How does resizing affect existing data distribution?
+  - Does increasing the number of nodes always improve performance?
+  - How do you determine the appropriate cluster size?
+  - How do you scale without significantly disrupting production workloads?
+## Part 2: AWS Amazon Redshift / Section 9: Distribution, sorting and storage optimization
+
+- How does data distribution work in Amazon Redshift?
+  - Explain EVEN, KEY, ALL, and AUTO distribution styles.
+  - How does Redshift determine which node slice stores a record?
+  - What happens when two large tables have the same distribution key?
+  - What happens when their distribution keys are different?
+  - What are the disadvantages of ALL distribution?
+  - How would you choose a distribution style for fact and dimension tables?
+
+- How would you choose an appropriate distribution key for a large fact table?
+  - How do cardinality and data distribution influence your decision?
+  - Should the distribution key always be a frequently used join column?
+  - What happens when a distribution key contains many NULL values?
+  - What happens if most records have the same distribution key value?
+  - How do you balance join performance against storage skew?
+
+- What are sort keys in Redshift, and how do they improve query performance?
+  - What are compound and interleaved sort keys?
+  - How does the order of compound sort key columns affect performance?
+  - How do zone maps work with sort keys?
+  - When would you choose a timestamp as the sort key?
+  - Can a column be both a distribution key and a sort key?
+  - How are newly inserted records maintained in sorted order?
+
+- How does Redshift optimize table storage automatically?
+  - What is Automatic Table Optimization (ATO)?
+  - How does AUTO distribution work?
+  - How does automatic sort key selection work?
+  - What is column compression encoding?
+  - How do AZ64, ZSTD, LZO, and RAW encodings differ?
+  - When would you override automatic optimization decisions?
+
+- How does Redshift handle database constraints and transactions?
+  - Are primary and foreign key constraints enforced?
+  - How does the optimizer use informational constraints?
+  - What happens if declared primary keys are not actually unique?
+  - How does Redshift implement transaction isolation?
+  - How do concurrent writes affect analytical queries?
+  - How would you troubleshoot transaction conflicts and locking issues?
+## Part 2: AWS Amazon Redshift / Section 10: Data ingestion and incremental processing
+
+- How would you design a high-throughput ingestion pipeline into Redshift?
+  - How does the COPY command work internally?
+  - Why is COPY faster than individual INSERT statements?
+  - How do file size and file count affect parallel loading?
+  - What file formats does Redshift support?
+  - What is a manifest file?
+  - How would you load 1 TB of data from S3 efficiently?
+
+- How would you integrate Redshift with AWS Glue, Spark, and Amazon EMR?
+  - What are the different ways to write Spark DataFrames into Redshift?
+  - Why might a connector use S3 as an intermediate staging location?
+  - When would you use JDBC rather than COPY?
+  - How would you configure IAM roles and VPC connectivity?
+  - How would you optimize large-scale data transfers?
+
+- How would you implement incremental loading and upserts in Redshift?
+  - How would you use staging tables?
+  - How does the MERGE command work?
+  - What happens when multiple source records match the same target record?
+  - How would you implement CDC-based inserts, updates, and deletes?
+  - How would you make the process idempotent?
+  - How would you implement SCD Type 2 efficiently?
+
+- How would you implement real-time or near-real-time ingestion into Redshift?
+  - How would you use AWS DMS for database replication?
+  - How does Redshift streaming ingestion work with Kafka, MSK, and Kinesis?
+  - What is Redshift Zero-ETL integration?
+  - How is Zero-ETL different from traditional CDC pipelines?
+  - How would you handle duplicate and out-of-order events?
+  - What are the limitations of continuous ingestion?
+
+- How would you troubleshoot data loading failures in Redshift?
+  - How do you identify malformed records?
+  - How do you investigate COPY errors?
+  - How do you handle data type mismatches?
+  - What happens when a COPY operation fails midway?
+  - How do you safely retry a failed ingestion job?
+  - How do you reconcile source and target records?
+## Part 2: AWS Amazon Redshift / Section 11: Query execution and performance optimization
+
+- How would you analyze and optimize a Redshift query execution plan?
+  - How do you use EXPLAIN?
+  - What do DS_DIST_NONE, DS_DIST_BOTH, and DS_BCAST_INNER mean?
+  - How do you identify expensive redistribution operations?
+  - How does Redshift choose between hash, merge, and nested-loop joins?
+  - How do stale statistics affect query execution?
+  - How would you optimize joins between two large fact tables?
+
+- What are VACUUM and ANALYZE in Redshift, and why are they required?
+  - What happens internally when records are updated or deleted?
+  - Why can deleted records continue consuming storage?
+  - What are the different VACUUM operations?
+  - What does ANALYZE update?
+  - How does automatic vacuuming work?
+  - How do you identify tables requiring maintenance?
+  - Can maintenance operations affect production workloads?
+
+- How would you identify and resolve data skew in Redshift?
+  - How do you identify uneven distribution across node slices?
+  - What is the difference between storage skew and processing skew?
+  - Why might one slice process significantly more data than others?
+  - How would you redesign the distribution key?
+  - How would you resolve skew without modifying the entire table immediately?
+
+- How does Redshift improve performance using caching and materialized views?
+  - How does result caching work?
+  - When can cached results be reused?
+  - What is a materialized view?
+  - What is the difference between incremental and full refresh?
+  - How does automatic query rewriting work?
+  - What is AQUA, and how does it fit into Redshift's architectural evolution?
+
+- A Redshift query is spilling intermediate results to disk. How would you troubleshoot it?
+  - Why does disk spilling occur?
+  - How do you identify disk-based query execution?
+  - How do large joins and aggregations affect memory consumption?
+  - Would increasing compute capacity solve the problem?
+  - How could query rewriting or workload configuration help?
+## Part 2: AWS Amazon Redshift / Section 12: Workload management and concurrency
+
+- How does Workload Management (WLM) work in Redshift?
+  - What is the difference between automatic and manual WLM?
+  - How do query queues work?
+  - How are memory and compute resources allocated?
+  - How do query priorities affect execution?
+  - How would you isolate ETL, BI, and ad hoc workloads?
+  - How would you prevent resource starvation?
+
+- How does Redshift handle high query concurrency?
+  - What is Concurrency Scaling?
+  - What is Short Query Acceleration (SQA)?
+  - How are these features different?
+  - What are Query Monitoring Rules (QMR)?
+  - How would you handle hundreds of concurrent dashboard users?
+  - How would you control the additional costs of concurrency scaling?
+## Part 2: AWS Amazon Redshift / Section 13: Redshift Spectrum and lakehouse integration
+
+- What is Redshift Spectrum, and how does it work internally?
+  - How does Spectrum query data directly from Amazon S3?
+  - What are external schemas and external tables?
+  - How does Spectrum integrate with AWS Glue Data Catalog?
+  - Where does query processing happen?
+  - How does predicate pushdown work?
+  - How is Spectrum billed?
+
+- When would you store data inside Redshift versus querying it through Spectrum?
+  - How do performance and cost differ?
+  - How do Parquet and partitioning improve Spectrum performance?
+  - Can you join internal Redshift tables with external tables?
+  - How would you optimize a query joining S3 data with warehouse data?
+  - How does Redshift integrate with Apache Iceberg?
+## Part 2: AWS Amazon Redshift / Section 14: Security, monitoring and production scenarios
+
+- How would you implement security and governance in Redshift?
+  - How do IAM roles and database roles differ?
+  - How do you implement row-level security?
+  - How do you restrict access to specific columns?
+  - How does dynamic data masking work?
+  - How do AWS KMS and encryption work?
+  - What is enhanced VPC routing?
+  - How do you audit database access?
+
+- How does Redshift Data Sharing work?
+  - Can multiple clusters query the same data without copying it?
+  - How does cross-account and cross-region sharing work?
+  - How does data sharing help isolate workloads?
+  - How do you manage producer and consumer permissions?
+  - What are the cost and performance implications?
+
+- How would you monitor a production Redshift environment?
+  - Which CloudWatch metrics would you monitor?
+  - What are SYS monitoring views and STL, STV, and SVL views?
+  - How do you identify long-running and queued queries?
+  - How do you monitor storage utilization and distribution skew?
+  - How do you detect locking and transaction conflicts?
+  - How would you implement automated alerts?
+
+- A Redshift query previously completed in 30 seconds but now takes 20 minutes. How would you investigate?
+  - Has the data volume increased?
+  - Has the execution plan changed?
+  - Are statistics stale?
+  - Is the query waiting in a WLM queue?
+  - Is excessive data redistribution occurring?
+  - Is the query spilling to disk?
+  - How would you distinguish an infrastructure problem from a SQL problem?
+
+- How would you implement disaster recovery and optimize the cost of a Redshift environment?
+  - How do automatic and manual snapshots work?
+  - How would you implement cross-region recovery?
+  - How do you recover an accidentally deleted table?
+  - How would you identify underutilized compute resources?
+  - When would you choose Reserved Instances or Serverless?
+  - How would you reduce storage and compute costs without compromising SLAs?
+## Part 3: Snowflake / Section 15: Snowflake architecture and internals
+
+- What is Snowflake, and how is it architecturally different from traditional data warehouses?
+  - What is a multi-cluster shared-data architecture?
+  - How does Snowflake separate storage and compute?
+  - How does Snowflake provide workload isolation?
+  - How is Snowflake different from Redshift's MPP architecture?
+  - What are the advantages and limitations of Snowflake?
+
+- Can you explain Snowflake's three-layer architecture?
+  - What are the responsibilities of the database storage layer?
+  - What is the query processing layer?
+  - What is the cloud services layer?
+  - Which layer handles authentication, metadata, and query optimization?
+  - What happens internally when a SQL query is submitted?
+  - How do multiple virtual warehouses access the same underlying data?
+
+- How does Snowflake store and organize data internally?
+  - What are micro-partitions?
+  - How are micro-partitions created?
+  - Are micro-partitions mutable or immutable?
+  - What metadata is stored for each micro-partition?
+  - How does Snowflake use metadata for query optimization?
+  - What happens internally when records are updated or deleted?
+## Part 3: Snowflake / Section 16: Virtual warehouses and compute management
+
+- What is a virtual warehouse in Snowflake?
+  - What are the different warehouse sizes?
+  - How does a warehouse execute distributed queries?
+  - How do you select an appropriate warehouse size?
+  - What are Snowpark-optimized warehouses?
+  - Can multiple virtual warehouses access the same tables?
+  - Does increasing warehouse size always improve query performance?
+
+- How does Snowflake handle scaling and concurrent workloads?
+  - What is the difference between scaling up and scaling out?
+  - What is a multi-cluster warehouse?
+  - What are standard and economy scaling policies?
+  - How does Snowflake handle queued queries?
+  - When would you create a separate warehouse rather than resize an existing one?
+  - How would you isolate ETL, BI, and data science workloads?
+
+- How do auto-suspend and auto-resume work in Snowflake?
+  - What happens to compute resources when a warehouse is suspended?
+  - What happens to the warehouse's local cache?
+  - Does frequent suspension affect query performance?
+  - How would you configure auto-suspend for batch versus interactive workloads?
+  - How do minimum billing periods influence this decision?
+## Part 3: Snowflake / Section 17: Micro-partitions, clustering and performance
+
+- How does micro-partition pruning work in Snowflake?
+  - How does Snowflake identify which micro-partitions to scan?
+  - How are minimum and maximum column values used?
+  - Why might a query scan most micro-partitions despite having a WHERE clause?
+  - How do data insertion patterns influence pruning?
+  - How would you measure pruning effectiveness?
+
+- What are clustering keys in Snowflake, and when should you use them?
+  - What is natural clustering?
+  - What are clustering depth and clustering overlap?
+  - How do you select a clustering key?
+  - How does column cardinality influence clustering?
+  - What is automatic clustering?
+  - Why can excessive clustering increase costs?
+  - When should you avoid defining a clustering key?
+
+- How does caching work in Snowflake?
+  - What is the persisted query result cache?
+  - What is the virtual warehouse data cache?
+  - How does Snowflake use metadata to avoid unnecessary scans?
+  - Under what conditions can cached results be reused?
+  - What happens to each type of cache when a warehouse is suspended?
+  - Can cached results be reused across different warehouses?
+  - How would you benchmark a query without relying on caching?
+
+- How would you optimize a slow-running Snowflake query?
+  - How do you use Query Profile?
+  - How do you identify expensive execution operators?
+  - How do you identify poor micro-partition pruning?
+  - What are local and remote disk spilling?
+  - What is an exploding join?
+  - When would you resize the warehouse?
+  - When would you rewrite the SQL instead?
+
+- What performance optimization services are available in Snowflake?
+  - What is Search Optimization Service?
+  - What is Query Acceleration Service?
+  - How do materialized views improve performance?
+  - What is the difference between search optimization and clustering?
+  - Which workloads benefit from each feature?
+  - How would you evaluate whether the performance improvement justifies the additional cost?
+## Part 3: Snowflake / Section 18: Data ingestion and semi-structured data
+
+- How would you design a batch ingestion pipeline into Snowflake?
+  - What are internal and external stages?
+  - What are user, table, and named stages?
+  - What is a storage integration?
+  - How does COPY INTO work?
+  - How do file sizes affect parallel ingestion?
+  - How does Snowflake track previously loaded files?
+  - How would you handle loading errors?
+
+- What are the differences between COPY INTO, Snowpipe, and Snowpipe Streaming?
+  - How does Snowpipe auto-ingest work?
+  - How does Snowpipe Streaming ingest records?
+  - Does Snowpipe require a continuously running virtual warehouse?
+  - How do ingestion latency and cost differ?
+  - How would you integrate Kafka with Snowflake?
+  - Which approach would you choose for millions of events per minute?
+
+- How does Snowflake handle semi-structured data?
+  - What are VARIANT, OBJECT, and ARRAY data types?
+  - How does Snowflake store JSON data?
+  - How do FLATTEN and LATERAL FLATTEN work?
+  - When would you store data in VARIANT rather than relational columns?
+  - How does semi-structured data affect pruning and performance?
+  - How would you handle evolving JSON schemas?
+## Part 3: Snowflake / Section 19: Streams, tasks, CDC and dynamic tables
+
+- What are Snowflake Streams, and how do they implement change tracking?
+  - Does a stream physically store changed data?
+  - How do stream offsets work?
+  - What are standard, append-only, and insert-only streams?
+  - How are UPDATE and DELETE operations represented?
+  - When does a stream offset advance?
+  - What happens when multiple consumers use the same stream?
+  - What causes a stream to become stale?
+
+- What are Snowflake Tasks, and how would you use them for pipeline orchestration?
+  - What are user-managed and serverless tasks?
+  - How do scheduled and triggered tasks differ?
+  - How do you create task dependency graphs?
+  - How do you handle failed tasks?
+  - Can multiple executions of a task overlap?
+  - When would you use Snowflake Tasks instead of Airflow?
+
+- How would you implement an incremental CDC pipeline using Streams, Tasks, and MERGE?
+  - How would you capture source table changes?
+  - How would you process inserts, updates, and deletes?
+  - How would you deduplicate source changes?
+  - How do you ensure idempotent processing?
+  - What happens if a task fails before committing a transaction?
+  - How would you implement SCD Type 2 using Streams and Tasks?
+
+- What are Dynamic Tables in Snowflake?
+  - What is TARGET_LAG?
+  - How do incremental and full refresh modes differ?
+  - How does Snowflake determine refresh dependencies?
+  - How are dynamic tables different from materialized views?
+  - When would you choose dynamic tables over Streams and Tasks?
+  - What are their operational and cost trade-offs?
+## Part 3: Snowflake / Section 20: Time Travel, cloning and data sharing
+
+- What are Time Travel and Fail-safe in Snowflake?
+  - How does Time Travel work with immutable micro-partitions?
+  - How do retention periods influence storage costs?
+  - How do permanent, transient, and temporary tables differ?
+  - How would you recover an accidentally dropped table?
+  - Can you query a table as it existed before an update?
+  - What is the difference between user-controlled recovery and Fail-safe recovery?
+
+- How does zero-copy cloning work in Snowflake?
+  - Does cloning physically duplicate the data?
+  - How is storage shared between the source and cloned tables?
+  - What happens when either table is modified?
+  - How do cloning operations affect storage costs?
+  - How would you use cloning to create development and testing environments?
+  - How does cloning differ from Time Travel?
+
+- How does secure data sharing work in Snowflake?
+  - What are data providers and consumers?
+  - Is data physically copied between accounts?
+  - What are reader accounts?
+  - What are listings and Snowflake Marketplace?
+  - How would you share data across regions and cloud providers?
+  - How would you prevent unauthorized access to shared data?
+## Part 3: Snowflake / Section 21: Snowflake advanced features, security and operations
+
+- What is Snowpark, and when would you use it?
+  - How is Snowpark different from Apache Spark?
+  - Where does Snowpark code execute?
+  - How does lazy evaluation work?
+  - How does Snowpark translate DataFrame operations into warehouse execution?
+  - When would you use Snowpark instead of SQL?
+  - When would an external Spark cluster be a better choice?
+
+- How does Snowflake integrate with modern data lakehouse architectures?
+  - What are external tables?
+  - How do Snowflake-managed and externally managed Iceberg tables differ?
+  - How does Snowflake interact with external catalogs?
+  - What are the advantages of using an open table format?
+  - How would you share Iceberg data between Snowflake, Spark, and Trino?
+
+- How would you implement security and governance in Snowflake?
+  - How does role-based access control work?
+  - What are account roles and database roles?
+  - How does role inheritance work?
+  - What are masking policies and row access policies?
+  - How do secure views differ from regular views?
+  - What are object tags?
+  - How would you implement tenant-specific access control?
+
+- How would you monitor and optimize Snowflake costs?
+  - How are compute credits consumed?
+  - What are resource monitors and budgets?
+  - How do you monitor warehouse utilization?
+  - How do you identify expensive queries?
+  - How do automatic clustering, Snowpipe, and serverless tasks affect costs?
+  - How would you attribute costs to individual teams?
+
+- Snowflake credit consumption has doubled, but the business workload has remained unchanged. How would you investigate?
+  - Are warehouses running unnecessarily?
+  - Have warehouse sizes or scaling policies changed?
+  - Has query execution time increased?
+  - Has clustering or micro-partition pruning deteriorated?
+  - Are serverless services consuming additional credits?
+  - How would you identify the root cause using account usage views?
+
+- How would you implement production monitoring, replication, and disaster recovery in Snowflake?
+  - Which ACCOUNT_USAGE and INFORMATION_SCHEMA views would you monitor?
+  - How do database replication and failover groups work?
+  - How would you recover from accidental data modifications?
+  - How would you handle a regional outage?
+  - How would you define and validate RPO and RTO?
+## Part 4: Google BigQuery / Section 22: BigQuery architecture and internals
+
+- What is Google BigQuery, and why is it called a serverless data warehouse?
+  - How is BigQuery different from traditional MPP warehouses?
+  - How does BigQuery separate storage and compute?
+  - Why does BigQuery not require users to provision database clusters?
+  - What are the advantages and disadvantages of serverless architecture?
+  - When would you choose BigQuery over Snowflake or Redshift?
+
+- Can you explain the internal architecture of BigQuery?
+  - What is Dremel?
+  - What is Colossus?
+  - What are Jupiter and Borg?
+  - How do these technologies contribute to BigQuery's architecture?
+  - What is the Dremel execution tree?
+  - How does BigQuery execute distributed aggregations?
+  - What happens internally when a SQL query is submitted?
+
+- What are slots in BigQuery, and how do they work?
+  - What does a slot represent?
+  - What is the relationship between slots, workers, and execution stages?
+  - How are slots allocated to queries?
+  - Can a single query consume thousands of slots?
+  - What happens when insufficient slots are available?
+  - Does doubling the number of slots halve query execution time?
+
+- How does BigQuery store and process data internally?
+  - What is the Capacitor columnar storage format?
+  - How does BigQuery compress data?
+  - How are nested and repeated fields stored?
+  - How does BigQuery's distributed shuffle architecture work?
+  - How are intermediate results transferred between execution stages?
+  - What happens when shuffle resources are exhausted?
+## Part 4: Google BigQuery / Section 23: Partitioning, clustering and storage
+
+- What is partitioning in BigQuery, and how does it improve performance?
+  - What are ingestion-time, time-unit column, and integer-range partitioning?
+  - How would you select a partition column?
+  - How does partition pruning work?
+  - What is a partition decorator?
+  - What is partition expiration?
+  - What is the require partition filter option?
+  - What are the disadvantages of creating too many small partitions?
+
+- What is clustering in BigQuery, and how does it work internally?
+  - How are clustered data blocks organized?
+  - How does block pruning work?
+  - Why does the order of clustering columns matter?
+  - What is automatic reclustering?
+  - How do high-cardinality columns affect clustering?
+  - When would you choose clustering without partitioning?
+
+- How would you choose between partitioning and clustering in BigQuery?
+  - Can both techniques be used together?
+  - How would you partition a large transaction table?
+  - Would you cluster by customer ID, transaction ID, or transaction date?
+  - How would you optimize a table used by multiple query patterns?
+  - What is the difference between table sharding and partitioning?
+  - How would you redesign an inefficiently partitioned table?
+
+- How does BigQuery manage storage costs?
+  - What is the difference between logical and physical storage billing?
+  - What are active and long-term storage?
+  - How do data modifications affect long-term storage eligibility?
+  - How do snapshots and clones affect storage consumption?
+  - How would you implement data retention and expiration policies?
+  - How would you estimate storage costs for a petabyte-scale dataset?
+## Part 4: Google BigQuery / Section 24: Data ingestion and CDC
+
+- What are the different ways to ingest data into BigQuery?
+  - How do batch load jobs work?
+  - How would you load data from Google Cloud Storage?
+  - What are WRITE_APPEND, WRITE_TRUNCATE, and WRITE_EMPTY?
+  - What is the legacy streaming insert API?
+  - What is the BigQuery Storage Write API?
+  - When would you choose batch ingestion over streaming ingestion?
+
+- How does the BigQuery Storage Write API work?
+  - What are default, committed, pending, and buffered streams?
+  - What are the differences between at-least-once and exactly-once delivery?
+  - How are stream offsets used to prevent duplicate writes?
+  - How do pending streams support atomic commits?
+  - What happens if the producer fails after writing records?
+  - How would you design a high-throughput ingestion pipeline using this API?
+
+- How would you design a real-time data pipeline using Pub/Sub, Dataflow, and BigQuery?
+  - What are the responsibilities of each component?
+  - How would you handle duplicate events?
+  - How would you handle late-arriving and out-of-order records?
+  - How would you implement event-time processing?
+  - How would you manage streaming backpressure?
+  - How would you monitor end-to-end data freshness?
+
+- How would you implement CDC from PostgreSQL, MySQL, or Oracle into BigQuery?
+  - How does Google Cloud Datastream work?
+  - How would you manage the initial snapshot?
+  - How are inserts, updates, and deletes propagated?
+  - How does native BigQuery CDC apply changes?
+  - How are change sequence numbers used to resolve out-of-order changes?
+  - What is the relationship between CDC freshness and query performance?
+  - How would you recover from a replication failure?
+
+- How would you implement incremental transformations and upserts in BigQuery?
+  - How does MERGE work?
+  - How would you deduplicate source records before merging?
+  - How would you avoid scanning the entire target table?
+  - How would you implement SCD Type 2?
+  - How do transactions work in BigQuery?
+  - How would you make incremental transformations restartable?
+## Part 4: Google BigQuery / Section 25: Nested data and query optimization
+
+- How does BigQuery support nested and repeated data structures?
+  - What are STRUCT and ARRAY data types?
+  - How does UNNEST work?
+  - What is the difference between nested and repeated fields?
+  - When would you denormalize data using nested structures?
+  - How can nested structures reduce distributed joins?
+  - When would a conventional star schema be preferable?
+
+- How would you optimize joins in BigQuery?
+  - How do broadcast and shuffle joins work?
+  - How does the optimizer select a join strategy?
+  - Does join order affect query performance?
+  - What happens when a join key is heavily skewed?
+  - What is a high-cardinality or exploding join?
+  - How would you optimize a join between two multi-terabyte tables?
+
+- How would you analyze a BigQuery query execution plan?
+  - What is the execution graph?
+  - What are execution stages and steps?
+  - What are slot milliseconds?
+  - What are shuffle bytes?
+  - What causes shuffle spilling?
+  - How do you identify skew, contention, and excessive intermediate data?
+  - How do you determine which stage is the bottleneck?
+
+- What techniques would you use to improve BigQuery query performance?
+  - How do you reduce bytes scanned?
+  - How do you optimize partition filters?
+  - How do you optimize large GROUP BY and ORDER BY operations?
+  - When would you use approximate aggregation functions?
+  - Why should you avoid unnecessary SELECT * operations?
+  - When would you materialize intermediate results instead of using CTEs?
+
+- How does BigQuery improve query performance through caching and precomputation?
+  - How does query result caching work?
+  - What are materialized views?
+  - How does automatic query rewriting work?
+  - What are the limitations of incremental materialized view refresh?
+  - What is BI Engine?
+  - What are BigQuery search indexes?
+  - When would you use each optimization technique?
+## Part 4: Google BigQuery / Section 26: Slots, reservations and pricing
+
+- How does BigQuery pricing work?
+  - What is the difference between on-demand and capacity-based pricing?
+  - What are Standard, Enterprise, and Enterprise Plus editions?
+  - How are bytes processed and slot usage measured?
+  - Can two queries processing the same data have different compute requirements?
+  - Which pricing model would you choose for predictable workloads?
+  - Which model would you choose for infrequent ad hoc analytics?
+
+- How do slot reservations and assignments work in BigQuery?
+  - What are reservations and capacity commitments?
+  - How does slot autoscaling work?
+  - How are idle slots shared?
+  - How would you allocate separate resources for ETL and BI?
+  - How would you implement department-level workload isolation?
+  - How would you determine the appropriate reservation capacity?
+
+- How would you prevent unexpected BigQuery costs?
+  - What is a dry run?
+  - What is maximum bytes billed?
+  - How do custom query quotas work?
+  - How would you identify users executing expensive queries?
+  - How would you implement cost attribution using labels?
+  - How would you reduce costs without compromising reporting SLAs?
+## Part 4: Google BigQuery / Section 27: BigLake, lakehouse and advanced features
+
+- What are external tables and BigLake tables?
+  - How does BigQuery query files stored in Google Cloud Storage?
+  - What is the difference between native and external tables?
+  - How does BigLake support centralized access control?
+  - How do metadata caching and partition pruning work?
+  - How does BigQuery integrate with Apache Iceberg?
+  - When would you choose external storage over native BigQuery storage?
+
+- How does federated querying work in BigQuery?
+  - How is federated querying different from external table querying?
+  - How would you query an operational database without ingesting its data?
+  - Which operations can be pushed down to the source?
+  - What are the performance limitations?
+  - When would you prefer CDC-based replication over federation?
+
+- How does BigQuery support historical recovery and data cloning?
+  - What is Time Travel?
+  - What are table snapshots and table clones?
+  - How do snapshots and clones differ?
+  - How would you recover an accidentally deleted table?
+  - How would you create a test environment without physically duplicating all data?
+  - What are the storage implications?
+
+- What advanced analytical capabilities does BigQuery provide?
+  - What is BigQuery ML?
+  - How can you train and evaluate models using SQL?
+  - What are remote models?
+  - What is vector search?
+  - How would you implement semantic search using BigQuery?
+  - When would you use a dedicated ML platform or vector database instead?
+## Part 4: Google BigQuery / Section 28: Security, governance and production troubleshooting
+
+- How would you implement security and governance in BigQuery?
+  - How do IAM permissions work at project, dataset, and table levels?
+  - What are authorized views and authorized datasets?
+  - How do row access policies work?
+  - What are policy tags?
+  - How does dynamic data masking work?
+  - What are customer-managed encryption keys?
+  - How do VPC Service Controls help prevent data exfiltration?
+
+- How would you monitor a production BigQuery environment?
+  - Which INFORMATION_SCHEMA views would you use?
+  - How do you monitor query execution time and bytes processed?
+  - How do you monitor slot utilization?
+  - How do you identify resource contention?
+  - How do you integrate Cloud Logging and Cloud Monitoring?
+  - How would you build a centralized monitoring dashboard?
+
+- A BigQuery query that previously took one minute now takes 30 minutes. How would you troubleshoot it?
+  - Has partition pruning stopped working?
+  - Has the query execution plan changed?
+  - Has the amount of scanned data increased?
+  - Is there insufficient slot capacity?
+  - Is a join generating excessive shuffle data?
+  - Is a workload competing for the same reservation?
+  - How would you systematically isolate the root cause?
+
+- BigQuery monthly costs have increased significantly despite unchanged data volume. How would you investigate?
+  - Are users scanning entire tables?
+  - Has query frequency increased?
+  - Have dashboard refresh intervals changed?
+  - Are repeated MERGE operations scanning historical data?
+  - Has reservation capacity increased?
+  - Are new streaming or storage workloads contributing to the increase?
+  - How would you prevent a recurrence?
+
+- How would you implement disaster recovery and data residency in BigQuery?
+  - What is the difference between regional and multi-regional datasets?
+  - How does cross-region replication work?
+  - How would you design a failover strategy?
+  - How would you handle a regional outage?
+  - How would you ensure data stays within a required geographic boundary?
+  - How would you validate RPO and RTO?
+## Part 5: Redshift vs Snowflake vs BigQuery / Section 29: Cross-platform comparison
+
+- Compare the internal architectures of Redshift, Snowflake, and BigQuery.
+  - How does each platform execute distributed queries?
+  - How do they manage metadata?
+  - How do they separate storage and compute?
+  - How do Redshift nodes and RPUs, Snowflake warehouses, and BigQuery slots differ?
+  - Which architectural model is most suitable for your particular workload, and why?
+
+- How do these three platforms organize and distribute data?
+  - How does Redshift's distribution mechanism differ from Snowflake's micro-partitioning?
+  - How does BigQuery partitioning differ from Redshift distribution?
+  - How do Redshift sort keys, Snowflake clustering keys, and BigQuery clustering differ?
+  - How does data pruning work in each platform?
+  - Which platform provides more direct control over physical data distribution?
+
+- How do Redshift, Snowflake, and BigQuery handle query optimization?
+  - How do their query optimizers differ?
+  - How do they execute distributed joins?
+  - How do they handle data skew?
+  - How do result caches and materialized views differ?
+  - How would you troubleshoot the same slow-running query on each platform?
+
+- Compare the data ingestion and CDC capabilities of all three platforms.
+  - How do Redshift COPY, Snowflake COPY INTO, and BigQuery load jobs differ?
+  - How do they support continuous streaming ingestion?
+  - Compare Redshift Zero-ETL, Snowflake Streams and Tasks, and BigQuery CDC.
+  - How do they handle updates, deletes, and deduplication?
+  - Which platform would you choose for a near-real-time analytical system?
+
+- How do these platforms handle workload isolation and concurrency?
+  - Compare Redshift WLM, Snowflake virtual warehouses, and BigQuery reservations.
+  - How does automatic scaling differ?
+  - How does each platform handle query queuing?
+  - How would you isolate resource-intensive ETL workloads from dashboards?
+  - How would you support thousands of concurrent analytical users?
+
+- Compare the pricing models of Redshift, Snowflake, and BigQuery.
+  - How do node-hours, RPU-hours, credits, and slot-hours differ?
+  - How does BigQuery on-demand billing differ from compute-based billing?
+  - How are storage and data transfer costs calculated?
+  - Which model is suitable for bursty versus continuous workloads?
+  - How would you compare their total cost of ownership fairly?
+
+- How do the three platforms support modern lakehouse architectures?
+  - Compare Redshift Spectrum, Snowflake Iceberg tables, and BigLake.
+  - How does each platform integrate with external catalogs?
+  - Can all three query the same Iceberg dataset?
+  - What are the advantages of avoiding proprietary storage formats?
+  - What are the performance trade-offs of external versus native tables?
+
+- How do Redshift, Snowflake, and BigQuery differ in security and disaster recovery?
+  - How do their access control models differ?
+  - How do they implement row-level and column-level security?
+  - How do their masking capabilities differ?
+  - Compare Redshift snapshots, Snowflake Time Travel, and BigQuery snapshots.
+  - How does cross-region replication work in each?
+  - Which platform would you select for a regulated financial organization?
+
+- If you were responsible for choosing a data warehouse for an enterprise, how would you evaluate these three platforms?
+  - What functional and non-functional requirements would you gather?
+  - How would cloud ecosystem compatibility influence the decision?
+  - How would you benchmark representative workloads?
+  - How would you compare operational complexity?
+  - How would you account for vendor lock-in?
+  - How would you evaluate migration costs and long-term scalability?
+
+These questions are particularly relevant for senior and lead data engineering interviews. Expect the interviewer to challenge your architectural decisions, capacity estimates, technology selection, and failure-handling strategies.
+
+## Part 6: Data Warehouse System Design / Section 30: End-to-end architecture design
+
+- How would you design an enterprise data warehouse from scratch?
+  - How would you gather functional and non-functional requirements?
+  - How would you identify data sources and consumption patterns?
+  - How would you select the warehouse technology?
+  - How would you design ingestion, transformation, storage, and serving layers?
+  - How would you implement governance, monitoring, and disaster recovery?
+  - How would you ensure scalability and cost efficiency?
+
+- How would you design a data warehouse that ingests 10 TB of data every day?
+  - How would you estimate peak ingestion throughput?
+  - Would you choose batch or streaming ingestion?
+  - How would you determine file sizes and ingestion parallelism?
+  - How would you partition and organize the data?
+  - How would you estimate storage and compute requirements?
+  - How would you handle ingestion failures and historical backfills?
+
+- How would you design a near-real-time data warehouse processing one million events per second?
+  - Would you use Kafka, Kinesis, or Pub/Sub?
+  - Where would you perform transformations?
+  - Would you use Spark Streaming, Flink, or warehouse-native processing?
+  - How would you achieve exactly-once outcomes?
+  - How would you handle backpressure?
+  - How would you maintain a five-minute data freshness SLA?
+  - How would you monitor end-to-end latency?
+
+- How would you design a petabyte-scale data warehouse?
+  - How would you separate hot and cold data?
+  - Would you store everything in the warehouse?
+  - How would you incorporate a data lake?
+  - How would you optimize queries over historical data?
+  - How would you manage metadata at scale?
+  - How would you control storage, compute, and network costs?
+
+- How would you design a data warehouse serving thousands of concurrent users?
+  - How would you estimate peak concurrency?
+  - How would you isolate workloads?
+  - How would you design aggregate tables and materialized views?
+  - How would you implement query caching?
+  - How would you prevent resource contention?
+  - How would you maintain consistent dashboard response times?
+
+- How would you design a multi-tenant data warehouse for a SaaS product?
+  - Would you use separate databases, schemas, or shared tables?
+  - How would you isolate tenant data?
+  - How would you implement tenant-specific access policies?
+  - How would you handle tenants with significantly different data volumes?
+  - How would you prevent the noisy-neighbor problem?
+  - How would you implement tenant-level cost attribution?
+  - How would you handle tenant onboarding and deletion?
+## Part 6: Data Warehouse System Design / Section 31: Business-specific data modeling and architecture
+
+- Design a data warehouse for an e-commerce platform like Amazon.
+  - How would you model customers, products, orders, payments, and shipments?
+  - What would be the grain of each fact table?
+  - How would you handle cancellations and refunds?
+  - How would you calculate revenue and customer lifetime value?
+  - How would you avoid double-counting across multiple fact tables?
+  - How would you support near-real-time sales dashboards?
+
+- Design a data warehouse for a ride-sharing platform like Uber.
+  - How would you model drivers, riders, trips, payments, and locations?
+  - How would you ingest high-frequency location events?
+  - How would you model trip lifecycle events?
+  - How would you calculate driver utilization and trip revenue?
+  - How would you separate real-time analytics from historical reporting?
+  - How would you handle geographically distributed data?
+
+- Design a data warehouse for a streaming platform like Netflix.
+  - How would you model users, subscriptions, content, and viewing sessions?
+  - How would you process billions of playback events?
+  - How would you calculate watch time and engagement metrics?
+  - How would you sessionize viewing activity?
+  - How would you support recommendation systems?
+  - How would you optimize long-term storage costs?
+
+- Design a data warehouse for a banking or financial services organization.
+  - How would you model customers, accounts, transactions, and account balances?
+  - How would you handle multiple currencies?
+  - How would you implement daily balance snapshots?
+  - How would you reconcile transactions against the general ledger?
+  - How would you maintain point-in-time historical accuracy?
+  - How would you implement auditing and regulatory reporting?
+  - How would you protect sensitive financial information?
+
+- Design a data warehouse for a lending or loan management platform.
+  - How would you model borrowers, loan agreements, repayment schedules, and payments?
+  - How would you maintain historical loan status?
+  - How would you calculate outstanding principal, interest, and past-due amounts?
+  - How would you model Days Past Due (DPD)?
+  - How would you calculate delinquency and default rates?
+  - How would you support historical portfolio reporting?
+  - How would you handle retroactive financial adjustments?
+
+- Design a real-time fraud detection and analytics platform.
+  - How would you ingest transaction events?
+  - Where would you perform real-time fraud detection?
+  - What data would you store in the warehouse?
+  - How would you maintain historical fraud features?
+  - How would you handle late-arriving fraud labels?
+  - How would you support both real-time detection and offline model training?
+## Part 6: Data Warehouse System Design / Section 32: Production troubleshooting scenarios
+
+- A data warehouse pipeline reports success, but the dashboard displays stale data. How would you investigate?
+  - How would you validate source freshness?
+  - How would you check ingestion and transformation timestamps?
+  - Could a materialized view or cache be outdated?
+  - Could the pipeline have processed an incorrect partition?
+  - How would you identify the exact layer responsible?
+  - How would you prevent silent data freshness failures?
+
+- An incremental pipeline is generating duplicate records. How would you troubleshoot it?
+  - Could retries be causing duplicate writes?
+  - Could the watermark or checkpoint be incorrect?
+  - Could duplicate records exist in the CDC source?
+  - Could the MERGE condition be incorrect?
+  - How would you repair existing duplicates?
+  - How would you guarantee idempotency going forward?
+
+- Source and target record counts match, but financial totals are different. How would you investigate?
+  - Could joins be introducing duplicate measures?
+  - Could currency conversion or rounding be responsible?
+  - Could the transformations be using incorrect business rules?
+  - Could historical dimension versions be incorrect?
+  - How would you perform record-level reconciliation?
+  - How would you identify the first stage where the discrepancy occurs?
+
+- A CDC pipeline has missed several hours of updates. How would you recover?
+  - How would you identify the missing time or offset range?
+  - Can you replay events from Kafka?
+  - What happens if the source transaction logs have expired?
+  - Would you perform a partial or full snapshot?
+  - How would you prevent overwriting newer records?
+  - How would you validate recovery completeness?
+
+- A historical backfill is affecting production dashboards. How would you resolve the problem?
+  - How would you isolate backfill compute resources?
+  - How would you throttle historical processing?
+  - How would you prioritize business-critical queries?
+  - How would you prevent conflicts with ongoing CDC updates?
+  - How would you make the backfill resumable?
+  - How would you estimate the additional processing cost?
+
+- An upstream source changes its schema without informing your team. How would you handle it?
+  - How would you detect the schema change automatically?
+  - Which schema changes can be safely applied?
+  - Which changes should fail the pipeline?
+  - How would you quarantine incompatible records?
+  - How would you maintain downstream compatibility?
+  - How would you introduce data contracts and automated schema validation?
+
+- A distributed warehouse query is consuming excessive CPU, memory, and network resources. How would you investigate?
+  - How would you identify the most expensive execution stage?
+  - Is excessive data being scanned?
+  - Is a join generating unexpectedly large intermediate results?
+  - Is data skew responsible?
+  - Is the query spilling to disk?
+  - Would additional compute capacity solve the problem?
+  - How would you redesign the query or underlying data model?
+
+- Warehouse costs have increased by 300% over the last month. How would you investigate?
+  - Has data volume or retention increased?
+  - Has query frequency increased?
+  - Are inefficient queries scanning unnecessary data?
+  - Are compute resources running while idle?
+  - Has workload concurrency increased?
+  - Are automatic optimization services contributing to the cost?
+  - How would you identify cost increases at the team, pipeline, and query levels?
+
+- A critical production warehouse table has been accidentally deleted. How would you recover it?
+  - Which recovery mechanisms are available on each platform?
+  - How would you restore the table without affecting unrelated data?
+  - How would you recover changes that occurred after the last backup?
+  - How would you validate recovered data?
+  - How would you notify affected consumers?
+  - What preventive controls would you introduce?
+## Part 6: Data Warehouse System Design / Section 33: Data warehouse migration
+
+- How would you migrate a traditional on-premises data warehouse to Redshift, Snowflake, or BigQuery?
+  - How would you assess the existing warehouse?
+  - How would you identify incompatible SQL and stored procedures?
+  - How would you migrate schemas and data types?
+  - Would you perform a lift-and-shift or redesign the data model?
+  - How would you migrate historical and incremental data?
+  - How would you validate data and query results?
+  - How would you plan the production cutover?
+
+- How would you migrate a 500 TB data warehouse with minimal downtime?
+  - How would you estimate migration duration and network throughput?
+  - How would you parallelize historical data transfers?
+  - How would you perform initial migration followed by CDC synchronization?
+  - How would you handle records updated during migration?
+  - How would you conduct parallel production runs?
+  - How would you implement a rollback strategy?
+
+- How would you migrate from one cloud data warehouse to another?
+  - How would you migrate Redshift to Snowflake or BigQuery?
+  - How would you translate distribution and sort keys into partitioning or clustering strategies?
+  - How would you migrate platform-specific SQL functions?
+  - How would you validate equivalent query behavior?
+  - How would you compare performance and costs before and after migration?
+  - How would you minimize vendor lock-in in the new architecture?
+## Part 6: Data Warehouse System Design / Section 34: Capacity planning and cost optimization
+
+- How would you perform capacity planning for a new data warehouse?
+  - How would you estimate daily ingestion volumes?
+  - How would you estimate annual data growth?
+  - How would compression influence storage calculations?
+  - How would you estimate compute requirements?
+  - How would peak query concurrency affect sizing?
+  - How would you account for temporary and intermediate storage?
+  - How would you benchmark capacity estimates?
+
+- How would you size compute resources across Redshift, Snowflake, and BigQuery?
+  - How would you determine Redshift node count or RPU capacity?
+  - How would you select a Snowflake warehouse size?
+  - How would you estimate BigQuery slot requirements?
+  - How would you account for ETL and BI concurrency?
+  - How much capacity headroom would you maintain?
+  - How would you determine whether a workload is CPU, memory, storage, or network-bound?
+
+- How would you reduce data warehouse costs by 50% without compromising business SLAs?
+  - How would you identify the most expensive workloads?
+  - How would you eliminate unnecessary data scans?
+  - How would you optimize physical table organization?
+  - Would you move historical data to cheaper storage?
+  - How would you optimize idle compute consumption?
+  - How would you evaluate materialized views and pre-aggregations?
+  - How would you measure performance before and after optimization?
+## Part 7: Modern Data Stack and Lakehouse / Section 35: Lakehouse architecture and open table formats
+
+- How would you design a modern data platform combining a data lake and a data warehouse?
+  - What data would you store in object storage?
+  - What data would you store in the warehouse?
+  - Where would you perform transformations?
+  - How would you implement Bronze, Silver, and Gold layers?
+  - How would you avoid unnecessary data duplication?
+  - How would you maintain consistent governance across both systems?
+
+- How do Apache Iceberg, Delta Lake, and Apache Hudi complement cloud data warehouses?
+  - How do open table formats provide ACID transactions?
+  - How do snapshots and schema evolution work?
+  - How do they support partition evolution?
+  - How do they handle concurrent reads and writes?
+  - How would multiple query engines access the same dataset?
+  - What challenges arise when using multiple engines with different write capabilities?
+
+- When would you choose Spark, Trino, or a cloud data warehouse for data processing?
+  - How do their execution models differ?
+  - When is Spark preferable for large-scale transformations?
+  - When is Trino preferable for interactive analytics?
+  - When is warehouse-native SQL more efficient?
+  - How would you compare compute costs?
+  - Can all three coexist within a single architecture?
+## Part 7: Modern Data Stack and Lakehouse / Section 36: dbt and transformation frameworks
+
+- What is dbt, and how does it fit into a modern data warehouse?
+  - How is dbt different from traditional ETL tools?
+  - What are models, sources, seeds, snapshots, and tests?
+  - How does dbt manage transformation dependencies?
+  - What are Jinja templates and macros?
+  - How does dbt generate documentation and lineage?
+  - How would you integrate dbt with Airflow?
+
+- How would you implement incremental transformations using dbt?
+  - What are table, view, incremental, and ephemeral materializations?
+  - How do incremental strategies differ?
+  - How would you implement a MERGE-based incremental model?
+  - How do you handle late-arriving data?
+  - How would you implement SCD Type 2 using dbt snapshots?
+  - When would you perform a full refresh?
+
+- How would you implement CI/CD for a production data warehouse?
+  - How would you manage SQL transformations in Git?
+  - How would you separate development, staging, and production?
+  - How would you automate data quality testing?
+  - How would you validate schema changes before deployment?
+  - How would you implement rollback mechanisms?
+  - How would you prevent untested transformations from reaching production?
+## Part 7: Modern Data Stack and Lakehouse / Section 37: Semantic layer and enterprise integration
+
+- What is a semantic layer, and why is it important in enterprise data warehousing?
+  - How is a semantic layer different from a physical data model?
+  - How do you centralize business metric definitions?
+  - How do you manage dimensions, measures, and relationships?
+  - How do you prevent different dashboards from calculating the same KPI differently?
+  - How do you support point-in-time metrics?
+  - How would you expose the semantic layer to BI tools and AI applications?
+
+- How would you design a data warehouse that supports natural language querying using LLMs?
+  - How would you provide schema metadata to an LLM?
+  - How would you map business terminology to warehouse tables?
+  - How would you identify correct join paths?
+  - How would you prevent incorrect metric calculations?
+  - How would you validate generated SQL?
+  - How would you enforce read-only access and row-level security?
+  - How would you evaluate the accuracy of the generated answers?
+
+- How would you design a unified enterprise data platform using Kafka, Spark, Iceberg, Airflow, Trino, and a cloud data warehouse?
+  - What would be the responsibility of each component?
+  - How would you implement batch and streaming ingestion?
+  - Where would CDC events be stored?
+  - Where would business transformations be executed?
+  - Which component would serve interactive analytical queries?
+  - How would you maintain a single source of truth?
+  - How would you implement governance and metadata management?
+  - How would you monitor the entire platform?
+  - How would you eliminate unnecessary infrastructure complexity?
