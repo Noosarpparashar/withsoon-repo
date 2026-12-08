@@ -15,26 +15,28 @@ import sparkAbstractionsContent from "@/lib/sparkAbstractionsAnswer.json";
 import sparkAbstractionUseCasesContent from "@/lib/sparkAbstractionUseCasesAnswer.json";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { InterviewAnswer, InterviewAnswerCodeBlock } from "@/lib/interviewAnswers";
-
-type InterviewQuestion = {
-  question: string;
-  depth: 0 | 1;
-};
+import type { InterviewQuestion } from "@/lib/interviewQuestionBank";
 
 type QuestionGroup = {
   main: string;
-  followUps: string[];
+  heading?: string;
+  context?: string[];
+  followUps: InterviewQuestion[];
 };
 
 function groupQuestions(questions: InterviewQuestion[]) {
   return questions.reduce<QuestionGroup[]>((groups, item) => {
     if (item.depth === 0 || groups.length === 0) {
-      groups.push({ main: item.question, followUps: [] });
+      groups.push({ main: item.question, heading: item.heading, context: item.context, followUps: [] });
     } else {
-      groups[groups.length - 1].followUps.push(item.question);
+      groups[groups.length - 1].followUps.push(item);
     }
     return groups;
   }, []);
+}
+
+function DisclosureChevron({ expanded }: { expanded: boolean }) {
+  return <span className={`inline-block text-base leading-none transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`} aria-hidden="true">›</span>;
 }
 
 function SearchIcon() {
@@ -261,10 +263,12 @@ export default function InterviewTopicQuestions({
   title,
   questions,
   answers,
+  flatQuestionList = false,
 }: {
   title: string;
   questions: InterviewQuestion[];
   answers?: Record<string, InterviewAnswer>;
+  flatQuestionList?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [selectedQuestion, setSelectedQuestion] = useState(() =>
@@ -272,15 +276,26 @@ export default function InterviewTopicQuestions({
   );
   const [mobileAnswerOpen, setMobileAnswerOpen] = useState(false);
   const groupedQuestions = useMemo(() => groupQuestions(questions), [questions]);
+  const [expandedFollowUps, setExpandedFollowUps] = useState<Set<string>>(() => new Set());
+  const isSearching = Boolean(query.trim());
+
+  const toggleFollowUps = (question: string) => {
+    setExpandedFollowUps((previous) => {
+      const next = new Set(previous);
+      if (next.has(question)) next.delete(question);
+      else next.add(question);
+      return next;
+    });
+  };
 
   const filteredGroups = useMemo(() => {
     const searchTerm = query.trim().toLocaleLowerCase();
     if (!searchTerm) return groupedQuestions;
 
     return groupedQuestions.flatMap((group) => {
-      if (group.main.toLocaleLowerCase().includes(searchTerm)) return [group];
-      const matchingFollowUps = group.followUps.filter((question) =>
-        question.toLocaleLowerCase().includes(searchTerm),
+      if ([group.main, group.heading, ...(group.context ?? [])].some((text) => text?.toLocaleLowerCase().includes(searchTerm))) return [group];
+      const matchingFollowUps = group.followUps.filter(({ question, heading }) =>
+        question.toLocaleLowerCase().includes(searchTerm) || heading?.toLocaleLowerCase().includes(searchTerm),
       );
       return matchingFollowUps.length > 0 ? [{ ...group, followUps: matchingFollowUps }] : [];
     });
@@ -361,6 +376,10 @@ export default function InterviewTopicQuestions({
               {filteredGroups.map((group, index) => {
                 const mainIsActive = selectedQuestion === group.main;
                 const mainHasAnswer = Boolean(answers?.[group.main]);
+                const questionNumber = flatQuestionList ? groupedQuestions.findIndex(({ main }) => main === group.main) + 1 : index + 1;
+                const hasFollowUpToggle = flatQuestionList && group.followUps.length > 0;
+                const followUpsExpanded = !hasFollowUpToggle || isSearching || expandedFollowUps.has(group.main);
+                const followUpsId = hasFollowUpToggle ? `interview-follow-ups-${questionNumber}` : undefined;
 
                 return (
                   <li
@@ -369,6 +388,9 @@ export default function InterviewTopicQuestions({
                       mainIsActive ? "border-[#171717] ring-2 ring-[#d4d4d4]" : "border-[#d4d4d4]"
                     }`}
                   >
+                    {!flatQuestionList && group.heading && group.heading !== filteredGroups[index - 1]?.heading ? (
+                      <h2 className="border-b border-[#e5e5e5] bg-[#fafafa] px-4 py-3 text-xs font-bold text-[#404040] sm:px-5">{group.heading}</h2>
+                    ) : null}
                     <button
                       type="button"
                       onMouseEnter={() => activateAnswer(group.main)}
@@ -378,19 +400,34 @@ export default function InterviewTopicQuestions({
                       aria-pressed={mainIsActive}
                     >
                       <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#171717] font-mono text-[9px] font-black text-white" aria-hidden="true">
-                        {String(index + 1).padStart(2, "0")}
+                        {String(questionNumber).padStart(2, "0")}
                       </span>
                       <span className="flex-1 pt-0.5 text-sm font-bold leading-6 text-[#262626]">{group.main}</span>
                       <span className="mt-1 hidden self-start whitespace-nowrap rounded-md bg-[#f1f1f1] px-2 py-1 text-[8px] font-black uppercase tracking-[.1em] text-[#404040] sm:inline">{mainHasAnswer ? "Answer" : "Answer pending"}</span>
                     </button>
 
+                    {group.context ? (
+                      <div className="space-y-2 border-t border-[#e5e5e5] px-4 py-4 text-sm leading-6 text-[#404040] sm:px-5">
+                        {group.context.map((line) => <p key={line}>{line}</p>)}
+                      </div>
+                    ) : null}
+
+                    {hasFollowUpToggle && !isSearching ? (
+                      <button type="button" aria-expanded={followUpsExpanded} aria-controls={followUpsId} aria-label={`Follow-up questions for question ${questionNumber}`} onClick={() => toggleFollowUps(group.main)} className="flex min-h-10 w-full items-center justify-between gap-3 border-t border-[#e5e5e5] bg-[#fafafa] px-4 py-2 text-left text-xs font-bold text-[#404040] hover:bg-[#f1f1f1] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[#171717] sm:px-5">
+                        <span>Follow-up questions ({group.followUps.length})</span>
+                        <DisclosureChevron expanded={followUpsExpanded} />
+                      </button>
+                    ) : null}
                     {group.followUps.length > 0 ? (
-                      <ul className="border-t border-[#e5e5e5] bg-[#fafafa] px-3 py-3 sm:px-4" aria-label="Follow-up questions">
-                        {group.followUps.map((followUp) => {
+                      <ul id={followUpsId} hidden={!followUpsExpanded} className="border-t border-[#e5e5e5] bg-[#fafafa] px-3 py-3 sm:px-4" aria-label="Follow-up questions">
+                        {group.followUps.map(({ question: followUp, heading }, followUpIndex) => {
                           const followUpIsActive = selectedQuestion === followUp;
 
                           return (
-                            <li key={followUp}>
+                            <li key={`${followUp}-${followUpIndex}`}>
+                              {!flatQuestionList && heading && heading !== group.followUps[followUpIndex - 1]?.heading ? (
+                                <h3 className="pb-2 pl-4 pt-3 text-xs font-bold text-[#404040]">{heading}</h3>
+                              ) : null}
                               <button
                                 type="button"
                                 onMouseEnter={() => activateAnswer(followUp)}
