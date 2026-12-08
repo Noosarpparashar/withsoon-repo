@@ -13,7 +13,7 @@ import sparkRddContent from "@/lib/sparkRddAnswer.json";
 import sparkRddPropertiesContent from "@/lib/sparkRddPropertiesAnswer.json";
 import sparkAbstractionsContent from "@/lib/sparkAbstractionsAnswer.json";
 import sparkAbstractionUseCasesContent from "@/lib/sparkAbstractionUseCasesAnswer.json";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { InterviewAnswer, InterviewAnswerCodeBlock } from "@/lib/interviewAnswers";
 import type { InterviewQuestion } from "@/lib/interviewQuestionBank";
 
@@ -23,6 +23,22 @@ type QuestionGroup = {
   context?: string[];
   followUps: InterviewQuestion[];
 };
+
+const desktopQuery = "(min-width: 64rem)";
+
+function subscribeToDesktopViewport(onChange: () => void) {
+  const query = window.matchMedia(desktopQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function getDesktopViewport() {
+  return window.matchMedia(desktopQuery).matches;
+}
+
+function getServerDesktopViewport() {
+  return true;
+}
 
 function groupQuestions(questions: InterviewQuestion[]) {
   return questions.reduce<QuestionGroup[]>((groups, item) => {
@@ -93,7 +109,7 @@ function AnswerCodeBlock({ block }: { block: InterviewAnswerCodeBlock }) {
   );
 }
 
-function AnswerView({ question, answer }: { question: string; answer: InterviewAnswer }) {
+const AnswerView = memo(function AnswerView({ question, answer }: { question: string; answer: InterviewAnswer }) {
   if (answer.formattedContent) return <FormattedSparkAnswer content={answer.formattedContent} />;
   if (question === "When would you use each one?") return <FormattedSparkAnswer content={sparkAbstractionUseCasesContent} />;
   if (question === "What are the differences among RDDs, DataFrames, and Datasets?") return <FormattedSparkAnswer content={sparkAbstractionsContent} />;
@@ -243,7 +259,7 @@ function AnswerView({ question, answer }: { question: string; answer: InterviewA
       </div>
     </div>
   );
-}
+});
 
 function PendingAnswer({ question }: { question: string }) {
   return (
@@ -270,6 +286,7 @@ export default function InterviewTopicQuestions({
   answers?: Record<string, InterviewAnswer>;
   flatQuestionList?: boolean;
 }) {
+  const isDesktop = useSyncExternalStore(subscribeToDesktopViewport, getDesktopViewport, getServerDesktopViewport);
   const [query, setQuery] = useState("");
   const [selectedQuestion, setSelectedQuestion] = useState(() =>
     questions.find((item) => answers?.[item.question])?.question ?? questions[0]?.question ?? "",
@@ -308,9 +325,16 @@ export default function InterviewTopicQuestions({
     if (answerPanelRef.current) answerPanelRef.current.scrollTop = 0;
   }, [selectedQuestion]);
 
+  useEffect(() => {
+    if (!mobileAnswerOpen || isDesktop) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [mobileAnswerOpen, isDesktop]);
+
   const activateAnswer = (question: string, openOnMobile = false) => {
     setSelectedQuestion(question);
-    if (openOnMobile) setMobileAnswerOpen(true);
+    if (openOnMobile && !isDesktop) setMobileAnswerOpen(true);
   };
 
   return (
@@ -393,7 +417,6 @@ export default function InterviewTopicQuestions({
                     ) : null}
                     <button
                       type="button"
-                      onMouseEnter={() => activateAnswer(group.main)}
                       onFocus={() => activateAnswer(group.main)}
                       onClick={() => activateAnswer(group.main, true)}
                       className="flex w-full cursor-pointer gap-3 px-4 py-4 text-left hover:bg-[#f5f5f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#171717] sm:px-5"
@@ -430,7 +453,6 @@ export default function InterviewTopicQuestions({
                               ) : null}
                               <button
                                 type="button"
-                                onMouseEnter={() => activateAnswer(followUp)}
                                 onFocus={() => activateAnswer(followUp)}
                                 onClick={() => activateAnswer(followUp, true)}
                                 className={`relative flex w-full gap-2.5 border-l-2 py-3 pl-4 pr-2 text-left text-[13px] leading-6 transition sm:text-sm before:absolute before:-left-[3px] before:top-[19px] before:h-1 before:w-1 before:rounded-full ${
@@ -461,11 +483,11 @@ export default function InterviewTopicQuestions({
         </div>
       </div>
 
-      {selectedQuestion ? (
+      {selectedQuestion && isDesktop ? (
         <aside
           ref={answerPanelRef}
           id="interview-answer-panel"
-          className="hidden min-h-0 overflow-y-auto overscroll-y-contain rounded-2xl border border-[#d4d4d4] bg-white shadow-[0_22px_60px_rgba(0,0,0,.10)] [scrollbar-gutter:stable] lg:block"
+          className="interview-answer-scroll hidden min-h-0 overflow-y-auto overscroll-y-contain rounded-2xl border border-[#d4d4d4] bg-white shadow-[0_22px_60px_rgba(0,0,0,.10)] [scrollbar-gutter:stable] lg:block"
           aria-live="polite"
           aria-label={`Answer to ${selectedQuestion}`}
           tabIndex={0}
@@ -476,9 +498,9 @@ export default function InterviewTopicQuestions({
         <div className="hidden lg:block" aria-hidden="true" data-answer-column />
       )}
 
-      {mobileAnswerOpen && selectedQuestion ? (
-        <div className="fixed inset-0 z-[70] flex items-end bg-[#171717]/45 p-2 backdrop-blur-[2px] lg:hidden" role="dialog" aria-modal="true" aria-label={`Answer to ${selectedQuestion}`}>
-          <div className="max-h-[88dvh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl" tabIndex={0}>
+      {mobileAnswerOpen && selectedQuestion && !isDesktop ? (
+        <div className="fixed inset-0 z-[70] flex items-end bg-[#171717]/45 p-2 lg:hidden" role="dialog" aria-modal="true" aria-label={`Answer to ${selectedQuestion}`}>
+          <div className="interview-answer-scroll max-h-[88dvh] w-full overflow-y-auto overscroll-y-contain rounded-2xl bg-white shadow-2xl" tabIndex={0}>
             <div className="sticky top-0 z-10 flex justify-end bg-[#171717] px-3 pt-3">
               <button
                 type="button"

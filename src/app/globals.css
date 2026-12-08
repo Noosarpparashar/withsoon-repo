@@ -128,6 +128,12 @@ html {
   scroll-padding-top: var(--de-anchor-offset);
 }
 
+/* Keep long answer diagrams from invalidating paint outside their scroll pane. */
+.interview-answer-scroll {
+  contain: layout paint;
+  isolation: isolate;
+}
+
 @media (max-width: 1279px) {
   :root {
     --site-nav-height: 48px;
