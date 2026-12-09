@@ -24,7 +24,7 @@ export async function generateMetadata({
   if (!category) return {};
 
   const title = `${category.title} Interview Questions | withsoon`;
-  const description = `Practise ${category.title} interview questions and follow-up questions for data engineering interviews.`;
+  const description = `Practise ${category.title} interview questions${category.slug === "data-warehouse" ? "" : " and follow-up questions"} for data engineering interviews.`;
 
   return {
     title,
@@ -78,7 +78,6 @@ export default async function InterviewTopicPage({
             answers={answers}
             flatQuestionList={category.slug === "aws" || category.slug === "gcp" || category.slug === "data-warehouse"}
             showSectionHeadings={category.slug !== "aws" && category.slug !== "gcp"}
-            numberFollowUps={category.slug === "data-warehouse"}
           />
         </div>
       </div>

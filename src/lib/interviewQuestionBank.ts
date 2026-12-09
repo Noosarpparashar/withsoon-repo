@@ -185,7 +185,7 @@ export const INTERVIEW_QUESTION_CATEGORIES: InterviewQuestionCategory[] = TOPIC_
   shortTitle: "shortTitle" in topic ? topic.shortTitle : topic.title,
   questions: topic.sourceSlugs.flatMap(
     (sourceSlug) => sourceCategories.find((category) => category.slug === sourceSlug)?.questions ?? [],
-  ),
+  ).filter((question) => topic.slug !== "data-warehouse" || question.depth === 0),
 }));
 
 export const INTERVIEW_QUESTION_COUNT = INTERVIEW_QUESTION_CATEGORIES.reduce(
