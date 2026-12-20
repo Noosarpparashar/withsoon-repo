@@ -8,6 +8,7 @@ export type InterviewQuestion = {
   depth: 0 | 1;
   heading?: string;
   context?: string[];
+  answerCoverage?: string[];
 };
 
 export type InterviewQuestionCategory = {
@@ -179,14 +180,30 @@ const sourceCategories = parseQuestionBank(
   readFileSync(questionBankPath, "utf8"),
 );
 
-export const INTERVIEW_QUESTION_CATEGORIES: InterviewQuestionCategory[] = TOPIC_GROUPS.map((topic) => ({
-  slug: topic.slug,
-  title: topic.title,
-  shortTitle: "shortTitle" in topic ? topic.shortTitle : topic.title,
-  questions: topic.sourceSlugs.flatMap(
+function combineAnswerCoverage(questions: InterviewQuestion[]) {
+  const mainQuestions: InterviewQuestion[] = [];
+  for (const question of questions) {
+    if (question.depth === 0) {
+      mainQuestions.push({ ...question });
+    } else {
+      const parent = mainQuestions.at(-1);
+      if (parent) (parent.answerCoverage ??= []).push(question.question);
+    }
+  }
+  return mainQuestions;
+}
+
+export const INTERVIEW_QUESTION_CATEGORIES: InterviewQuestionCategory[] = TOPIC_GROUPS.map((topic) => {
+  const questions = topic.sourceSlugs.flatMap(
     (sourceSlug) => sourceCategories.find((category) => category.slug === sourceSlug)?.questions ?? [],
-  ).filter((question) => topic.slug !== "data-warehouse" || question.depth === 0),
-}));
+  );
+  return {
+    slug: topic.slug,
+    title: topic.title,
+    shortTitle: "shortTitle" in topic ? topic.shortTitle : topic.title,
+    questions: topic.slug === "data-warehouse" ? combineAnswerCoverage(questions) : questions,
+  };
+});
 
 export const INTERVIEW_QUESTION_COUNT = INTERVIEW_QUESTION_CATEGORIES.reduce(
   (total, category) => total + category.questions.length,

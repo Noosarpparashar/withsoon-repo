@@ -21,6 +21,7 @@ type QuestionGroup = {
   main: string;
   heading?: string;
   context?: string[];
+  answerCoverage?: string[];
   followUps: InterviewQuestion[];
 };
 
@@ -43,7 +44,7 @@ function getServerDesktopViewport() {
 function groupQuestions(questions: InterviewQuestion[]) {
   return questions.reduce<QuestionGroup[]>((groups, item) => {
     if (item.depth === 0 || groups.length === 0) {
-      groups.push({ main: item.question, heading: item.heading, context: item.context, followUps: [] });
+      groups.push({ main: item.question, heading: item.heading, context: item.context, answerCoverage: item.answerCoverage, followUps: [] });
     } else {
       groups[groups.length - 1].followUps.push(item);
     }
@@ -297,11 +298,11 @@ export default function InterviewTopicQuestions({
   );
   const [mobileAnswerOpen, setMobileAnswerOpen] = useState(false);
   const groupedQuestions = useMemo(() => groupQuestions(questions), [questions]);
-  const [expandedFollowUps, setExpandedFollowUps] = useState<Set<string>>(() => new Set());
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set());
   const isSearching = Boolean(query.trim());
 
-  const toggleFollowUps = (question: string) => {
-    setExpandedFollowUps((previous) => {
+  const toggleGroupDetails = (question: string) => {
+    setExpandedGroups((previous) => {
       const next = new Set(previous);
       if (next.has(question)) next.delete(question);
       else next.add(question);
@@ -315,6 +316,7 @@ export default function InterviewTopicQuestions({
 
     return groupedQuestions.flatMap((group) => {
       if ([group.main, group.heading, ...(group.context ?? [])].some((text) => text?.toLocaleLowerCase().includes(searchTerm))) return [group];
+      if (group.answerCoverage?.some((point) => point.toLocaleLowerCase().includes(searchTerm))) return [group];
       const matchingFollowUps = group.followUps.filter(({ question, heading }) =>
         question.toLocaleLowerCase().includes(searchTerm) || heading?.toLocaleLowerCase().includes(searchTerm),
       );
@@ -407,8 +409,10 @@ export default function InterviewTopicQuestions({
                 const mainHasAnswer = Boolean(answers?.[group.main]);
                 const questionNumber = flatQuestionList ? groupedQuestions.findIndex(({ main }) => main === group.main) + 1 : index + 1;
                 const hasFollowUpToggle = flatQuestionList && group.followUps.length > 0;
-                const followUpsExpanded = !hasFollowUpToggle || isSearching || expandedFollowUps.has(group.main);
+                const followUpsExpanded = !hasFollowUpToggle || isSearching || expandedGroups.has(group.main);
                 const followUpsId = hasFollowUpToggle ? `interview-follow-ups-${questionNumber}` : undefined;
+                const coverageExpanded = isSearching || expandedGroups.has(group.main);
+                const coverageId = `interview-answer-coverage-${questionNumber}`;
 
                 return (
                   <li
@@ -441,10 +445,21 @@ export default function InterviewTopicQuestions({
                     ) : null}
 
                     {hasFollowUpToggle && !isSearching ? (
-                      <button type="button" aria-expanded={followUpsExpanded} aria-controls={followUpsId} aria-label={`Follow-up questions for question ${questionNumber}`} onClick={() => toggleFollowUps(group.main)} className="flex min-h-10 w-full items-center justify-between gap-3 border-t border-[#e5e5e5] bg-[#fafafa] px-4 py-2 text-left text-xs font-bold text-[#404040] hover:bg-[#f1f1f1] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[#171717] sm:px-5">
+                      <button type="button" aria-expanded={followUpsExpanded} aria-controls={followUpsId} aria-label={`Follow-up questions for question ${questionNumber}`} onClick={() => toggleGroupDetails(group.main)} className="flex min-h-10 w-full items-center justify-between gap-3 border-t border-[#e5e5e5] bg-[#fafafa] px-4 py-2 text-left text-xs font-bold text-[#404040] hover:bg-[#f1f1f1] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[#171717] sm:px-5">
                         <span>Follow-up questions ({group.followUps.length})</span>
                         <DisclosureChevron expanded={followUpsExpanded} />
                       </button>
+                    ) : null}
+                    {group.answerCoverage?.length ? (
+                      <>
+                        <button type="button" aria-expanded={coverageExpanded} aria-controls={coverageId} aria-label={`Answer coverage for question ${questionNumber}`} onClick={() => toggleGroupDetails(group.main)} className="flex min-h-10 w-full items-center justify-between gap-3 border-t border-[#e5e5e5] bg-[#fafafa] px-4 py-2 text-left text-xs font-bold text-[#404040] hover:bg-[#f1f1f1] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[#171717] sm:px-5">
+                          <span>The answer also cover below points</span>
+                          <DisclosureChevron expanded={coverageExpanded} />
+                        </button>
+                        <ul id={coverageId} hidden={!coverageExpanded} aria-label={`Points covered by question ${questionNumber}`} className="list-disc space-y-2 border-t border-[#e5e5e5] bg-[#fafafa] py-4 pl-9 pr-5 text-[13px] leading-6 text-[#525252] sm:pl-10 sm:text-sm">
+                          {coverageExpanded ? group.answerCoverage.map((point, pointIndex) => <li key={`${pointIndex}-${point}`}>{point}</li>) : null}
+                        </ul>
+                      </>
                     ) : null}
                     {group.followUps.length > 0 ? (
                       <ul id={followUpsId} hidden={!followUpsExpanded} className="border-t border-[#e5e5e5] bg-[#fafafa] px-3 py-3 sm:px-4" aria-label="Follow-up questions">
@@ -517,7 +532,7 @@ export default function InterviewTopicQuestions({
                 ×
               </button>
             </div>
-            <div className="-mt-12">
+            <div>
               {selectedAnswer ? <AnswerView question={selectedQuestion} answer={selectedAnswer} /> : <PendingAnswer question={selectedQuestion} />}
             </div>
           </div>

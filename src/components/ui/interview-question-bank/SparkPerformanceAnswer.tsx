@@ -2,6 +2,7 @@ import content from "@/lib/sparkPerformanceAnswer.json";
 import type { ReactNode } from "react";
 import AwsDataEngineeringArchitecture from "./AwsDataEngineeringArchitecture";
 import GcpArchitectureDiagram from "./GcpArchitectureDiagrams";
+import DataWarehouseDiagram from "./DataWarehouseDiagrams";
 import {
   AwsAssumeRoleDiagram,
   AwsPipelineMonitoringDiagram,
@@ -291,7 +292,10 @@ export function renderBody(text: string, tableLabel = "Optimization techniques c
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
     const key = i;
-    if (line.trim() === "[aws-data-engineering-architecture]") {
+    if (line.trim().startsWith("[data-warehouse-diagram:")) {
+      blocks.push(<DataWarehouseDiagram key={key} name={line.trim().slice("[data-warehouse-diagram:".length, -1)} />);
+      i++;
+    } else if (line.trim() === "[aws-data-engineering-architecture]") {
       blocks.push(<AwsDataEngineeringArchitecture key={key} />);
       i++;
     } else if (line.trim() === "[aws-architecture:lambda]") {
@@ -1212,7 +1216,7 @@ export function renderBody(text: string, tableLabel = "Optimization techniques c
     } else {
       const paragraph: string[] = [line];
       i++;
-      while (i < lines.length && lines[i].trim() && !/^(```|\||- |>|#|\d+\. )/.test(lines[i]) && !/^\[(?:aws-|gcp-diagram:|spark-|kafka-reference:)/.test(lines[i].trim())) paragraph.push(lines[i++]);
+      while (i < lines.length && lines[i].trim() && !/^(```|\||- |>|#|\d+\. )/.test(lines[i]) && !/^\[(?:data-warehouse-diagram:|aws-|gcp-diagram:|spark-|kafka-reference:)/.test(lines[i].trim())) paragraph.push(lines[i++]);
       const value = paragraph.join(" ");
       blocks.push(<p key={key} className={/^(Important:|Key takeaway:)/.test(value) ? "rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-neutral-800" : undefined}>{inline(value)}</p>);
     }
